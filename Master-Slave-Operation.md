@@ -1,5 +1,3 @@
-## Master-Slave Operation
-
 A qToggle device may act as a *master* for other *slave* qToggle devices. The master controls these slave devices and allows accessing them through its own API functions. A slave device can act as a master for other devices. Complex chained master-slave configurations can be obtained in this way.
 
 Special API functions are supported by the master for listing, adding and removing slaves.
