@@ -1,3 +1,43 @@
+  - [Masters And Slaves](#masters-and-slaves)
+    - [Master Device Constraints](#master-device-constraints)
+    - [HTTP Status Codes](#http-status-codes)
+    - [API Call Forwarding](#api-call-forwarding)
+    - [Slave Ports](#slave-ports)
+      - [Attributes](#attributes)
+        - [`id`](#id)
+        - [`tag`](#tag)
+        - [`expression`](#expression)
+        - [`online`](#online)
+        - [`last_sync`](#last_sync)
+        - [`validity`](#validity)
+        - [`provisioning`](#provisioning)
+      - [Expressions](#expressions)
+      - [Sequences](#sequences)
+    - [Slave Events](#slave-events)
+    - [Device Polling](#device-polling)
+    - [Webhooks](#webhooks)
+    - [Reverse API Calls](#reverse-api-calls)
+    - [Disabled Devices](#disabled-devices)
+    - [Offline Devices](#offline-devices)
+      - [Permanently Offline Devices](#permanently-offline-devices)
+      - [Offline Devices Provisioning](#offline-devices-provisioning)
+    - [Device Names](#device-names)
+    - [Slave Parameters](#slave-parameters)
+  - [Event Types](#event-types)
+    - [`slave-device-update`](#slave-device-update)
+    - [`slave-device-add`](#slave-device-add)
+    - [`slave-device-remove`](#slave-device-remove)
+  - [API Functions](#api-functions)
+    - [`GET /devices`](#get-devices)
+    - [`POST /devices`](#post-devices)
+    - [`PATCH /devices/{name}`](#patch-devicesname)
+    - [`DELETE /devices/{name}`](#delete-devicesname)
+    - [`POST /devices/{name}/events`](#post-devicesnameevents)
+
+---
+
+## Masters And Slaves
+
 A qToggle device may act as a *master* for other *slave* qToggle devices. The master controls these slave devices and allows accessing them through its own API functions. A slave device can act as a master for other devices. Complex chained master-slave configurations can be obtained in this way.
 
 Special API functions are supported by the master for listing, adding and removing slaves.
