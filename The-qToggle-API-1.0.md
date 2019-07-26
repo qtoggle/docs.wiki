@@ -1458,14 +1458,14 @@ This API function requires `admin` access level.
         "version": string,
         "latest_version": string,
         "latest_date": string,
-        "latest_url": string,
+        "latest_url": string
         "status": string
     }
 
  * `version` is the current device firmware version, the same as the [version](#version) attribute.
- * `latest_version` is the latest available version. This field should be omitted when status is not `"idle"`.
- * `latest_date` represents the latest release date and must have the following format: *yyyy-mm-dd*. This field should be omitted when status is not `"idle"`.
- * `latest_url` is the full URL to the latest firmware. This field should be omitted when status is not `"idle"`.
+ * `latest_version` is the latest available version.
+ * `latest_date` represents the latest release date and must have the following format: *yyyy-mm-dd*.
+ * `latest_url` is the full URL to the latest firmware.
  * `status` is the current firmware update process status; possible values are:
 
      * `"idle"` - update process not running
@@ -1476,6 +1476,8 @@ This API function requires `admin` access level.
      * `"flashing"` - firmware is being flashed
      * `"restarting"` - device will soon restart
      * `"error"` - an error occurred during the firmware update process
+
+Fields `latest_version`, `latest_date` and `latest_url` may not be included in case respective information cannot be obtained. They should be omitted when status is not `"idle"`.
 
 Version string format as well as the comparison between versions is an implementation choice.
 
