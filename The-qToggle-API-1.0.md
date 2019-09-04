@@ -875,6 +875,8 @@ The device may define multiple usernames associated with any of the three access
 
 Aside from an access level, each username must have an associated password. The device attribute `admin_password` represents the password associated to the `admin` username.
 
+If the `admin_password` is empty, the device must consider any HTTP messages that have no `Authorization` header automatically authenticated as `admin` user.
+
 Optionally, the device may define usernames `normal` and `viewonly` which must have `normal` and `viewonly` access levels. If the device defines any of these usernames, the associated optional password attributes (`normal_password` and `viewonly_password`) must be exposed as well.
 
 The length of a username is limited to `32` characters.
@@ -884,6 +886,8 @@ The length of a username is limited to `32` characters.
 When authorization is required, in order for an HTTP message to be authorized, regardless of its origin and type, it must include the following `Authorization` header:
 
     Authorization: Bearer <token>
+
+Exception to this rule is the situation where `admin_password` attribute is empty; in this case, the `Authorization` header is no longer required and, in its absence, the message is automatically authenticated as `admin`.
 
 The `token` is a JWT token, as defined by RFC 7519, whose header has:
 
