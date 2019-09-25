@@ -601,83 +601,168 @@ Most of the functions are mandatory for all implementations. There are a few fun
 
 The following functions must be supported by all implementations that accept expressions:
 
-**`ADD(v1, v2, ...)`** takes at least two arguments and returns the sum of all arguments.
+#### `ADD(v1, v2, ...)`
 
-**`SUB(v1, v2)`** returns the difference between `v1` and `v2`.
+Takes at least two arguments and returns the sum of all arguments.
 
-**`MUL(v1, v2, ...)`** takes at least two arguments and returns the result of the multiplication of all arguments.
+#### `SUB(v1, v2)`
 
-**`DIV(v1, v2)`** returns the integer division of `v1` by `v2`.
+Returns the difference between `v1` and `v2`.
 
-**`MOD(v1, v2)`** returns the modulo of the division of `v1` by `v2`.
+#### `MUL(v1, v2, ...)`
 
-**`AND(v1, v2, ...)`** performs the logical *and* operation between all arguments.
+Takes at least two arguments and returns the result of the multiplication of all arguments.
 
-**`OR(v1, v2, ...)`** performs the logical *or* operation between all arguments.
+#### `DIV(v1, v2)`
 
-**`NOT(v)`** returns the logical negation of its argument.
+Returns the integer division of `v1` by `v2`.
 
-**`XOR(v1, v2)`** performs the logical *exclusive or* operation between `v1` and `v2`.
+#### `MOD(v1, v2)`
 
-**`BITAND(v1, v2)`** performs the bitwise *and* operation between `v1` and `v2`.
+Returns the modulo of the division of `v1` by `v2`.
 
-**`BITOR(v1, v2)`** performs the bitwise *or* operation between `v1` and `v2`.
+#### `AND(v1, v2, ...)`
 
-**`BITNOT(v)`** returns the bitwise *complement* of `v`.
+Performs the logical *and* operation between all arguments.
 
-**`BITXOR(v1, v2)`** performs the bitwise *exclusive or* operation between `v1` and `v2`.
+#### `OR(v1, v2, ...)`
 
-**`SHL(v, k)`** performs the bitwise *shift left* operation on `v` with `k` bits.
+Performs the logical *or* operation between all arguments.
 
-**`SHR(v, k)`** performs the bitwise *shift right* operation on `v` with `k` bits.
+#### `NOT(v)`
 
-**`IF(c, t, f)`** if `c` is `true`, returns `t`; otherwise returns `f`.
+Returns the logical negation of its argument.
 
-**`EQ(v1, v2)`** returns `true` if `v1` is equal to `v2`; otherwise returns `false`.
+#### `XOR(v1, v2)`
 
-**`GT(v1, v2)`** returns `true` if `v1` is greater than `v2`; otherwise returns `false`.
+Performs the logical *exclusive or* operation between `v1` and `v2`.
 
-**`GTE(v1, v2)`** returns `true` if `v1` is greater than or equal to `v2`; otherwise returns `false`.
+#### `BITAND(v1, v2)`
 
-**`LT(v1, v2)`** returns `true` if `v1` is less than `v2`; otherwise returns `false`.
+Performs the bitwise *and* operation between `v1` and `v2`.
 
-**`LTE(v1, v2)`** returns `true` if `v1` is less than or equal to `v2`; otherwise returns `false`.
+#### `BITOR(v1, v2)`
 
-**`ABS(v)`** returns the absolute value of `v`.
+Performs the bitwise *or* operation between `v1` and `v2`.
 
-**`SGN(v)`** returns `1` if `v` is strictly positive, `-1` if `v` is negative and `0` if it's `0`.
+#### `BITNOT(v)`
 
-**`MIN(v1, v2, ...)`** takes at least two arguments and returns the minimum among them.
+Returns the bitwise *complement* of `v`.
 
-**`MAX(v1, v2, ...)`** takes at least two arguments and returns the maximum among them.
+#### `BITXOR(v1, v2)`
 
-**`FLOOR(v)`** returns the largest integer value less than or equal to `v`.
+Performs the bitwise *exclusive or* operation between `v1` and `v2`.
 
-**`CEIL(v)`** returns the smallest integer value greater than or equal to `v`.
+#### `SHL(v, k)`
 
-**`ROUND(v, d)`** returns the value of `v` rounded to `d` digits after the decimal point.
+Performs the bitwise *shift left* operation on `v` with `k` bits.
 
-**`TIME()`** takes no arguments and returns the current unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
+#### `SHR(v, k)`
 
-**`HELD(v, k, t)`** - returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
+Performs the bitwise *shift right* operation on `v` with `k` bits.
 
-**`DELAY(v, t)`** - returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+#### `IF(c, t, f)`
+
+If `c` is `true`, returns `t`; otherwise returns `f`.
+
+#### `EQ(v1, v2)`
+
+Returns `true` if `v1` is equal to `v2`; otherwise returns `false`.
+
+#### `GT(v1, v2)`
+
+Returns `true` if `v1` is greater than `v2`; otherwise returns `false`.
+
+#### `GTE(v1, v2)`
+
+Returns `true` if `v1` is greater than or equal to `v2`; otherwise returns `false`.
+
+#### `LT(v1, v2)`
+
+Returns `true` if `v1` is less than `v2`; otherwise returns `false`.
+
+#### `LTE(v1, v2)`
+
+Returns `true` if `v1` is less than or equal to `v2`; otherwise returns `false`.
+
+#### `ABS(v)`
+
+Returns the absolute value of `v`.
+
+#### `SGN(v)`
+
+Returns `1` if `v` is strictly positive, `-1` if `v` is negative and `0` if it's `0`.
+
+#### `MIN(v1, v2, ...)`
+
+Takes at least two arguments and returns the minimum among them.
+
+#### `MAX(v1, v2, ...)`
+
+Takes at least two arguments and returns the maximum among them.
+
+#### `FLOOR(v)`
+
+Returns the largest integer value less than or equal to `v`.
+
+#### `CEIL(v)`
+
+Returns the smallest integer value greater than or equal to `v`.
+
+#### `ROUND(v, d)`
+
+Returns the value of `v` rounded to `d` digits after the decimal point.
+
+#### `TIME()`
+
+Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
+
+#### `HELD(v, k, t)`
+
+Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
+
+#### `DELAY(v, t)`
+
+Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+
+#### `HYST(v, t1, t2)`
+
+Implements a hysteresis around value `v`; returned value is as follows:
+
+ * if previously returned result was `false` and value `v` is below or equal to threshold `t1`, returns `false`; returns `true` otherwise
+ * if previously returned result was `true` and value `v` is above or equal to threshold `t2`, returns `true`; returns `false` otherwise
+    
+Previously returned value is initially considered `0`.
 
 The following functions must be implemented by devices with support for real date/time:
 
-**`YEAR()`** - takes no arguments and returns the current year (e.g. `1985`).
+#### `YEAR()`
 
-**`MONTH()`** - takes no arguments and returns the current month (`1` to `12`).
+Takes no arguments and returns the current year (e.g. `1985`).
 
-**`DAY()`** - takes no arguments and returns the current day of the month (`1` to `31`).
+#### `MONTH()`
 
-**`DOW()`** - takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
+Takes no arguments and returns the current month (`1` to `12`).
 
-**`HOUR()`** - takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
+#### `DAY()`
 
-**`MINUTE()`** - takes no arguments and returns the current minute (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+Takes no arguments and returns the current day of the month (`1` to `31`).
 
-**`SECOND()`** - takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+#### `DOW()`
+
+Takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
+
+#### `HOUR()`
+
+Takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
+
+#### `MINUTE()`
+
+Takes no arguments and returns the current minute (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+
+#### `SECOND()`
+
+Takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
 
 ### Examples
 
