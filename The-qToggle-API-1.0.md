@@ -362,7 +362,7 @@ This `number` attribute is not modifiable.
 
 #### `config_name`
 
-This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by clients to preconfigure device and port attributes.
+This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by clients to provision the device with a default configuration.
 
 This `string` attribute is not modifiable.
 
