@@ -394,6 +394,12 @@ If the device does not support virtual ports, the attribute must not be exposed.
 
 This `number` attribute is not modifiable.
 
+#### `config_name`
+
+This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by clients to preconfigure device and port attributes.
+
+This `string` attribute is not modifiable.
+
 
 ## Standard Port Attributes
 
