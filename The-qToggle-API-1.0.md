@@ -200,8 +200,8 @@ An attribute has the following fields:
  * `step` is an optional `number` field specific to attributes of type `number` and, if present, restricts valid values to those equal to `min` plus a multiple of `step`; this field only makes sense when `min` is defined.
  * `choices` is an optional list of dictionaries, valid only for attributes of types `number` or `string` and, if present, restricts the accepted values to a limited set of choices. A choice dictionary has the following fields:
 
-     * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`).
-     * `display_name` is an optional field of type `string` that can be used by clients to represent the choice in a user interface.
+     * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`) and represents the choice value.
+     * `display_name` is an optional field of type `string` that can be used by clients to display the choice in a user interface.
 
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the client should expect the device to disconnect and reconnect shortly after updating this attribute.
 
@@ -437,7 +437,12 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 This attribute attribute may be exposed by `number` ports to limit the accepted values. The device should be able to handle at least `256` choices for a port.
 
-This `number[]` attribute is not modifiable.
+This attribute is a list of dictionaries with the following fields:
+
+ * `value` is a mandatory field of type `number` and represents the choice value.
+ * `display_name` is an optional field of type `string` that can be used by clients to display the choice in a user interface.
+
+This attribute is not modifiable.
 
 #### `min`
 
