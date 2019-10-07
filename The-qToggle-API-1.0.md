@@ -198,7 +198,11 @@ An attribute has the following fields:
  * `min` and `max` are optional `number` fields used by attributes of type `number` and `string` to represent the range of accepted values, or the minimum and maximum length of the string, respectively.
  * `integer` is an optional `boolean` field specific to attributes of type `number` and, if present, tells whether the attribute value must be an integer or it can be any real number.
  * `step` is an optional `number` field specific to attributes of type `number` and, if present, restricts valid values to those equal to `min` plus a multiple of `step`; this field only makes sense when `min` is defined.
- * `choices` is an optional list of `number` or `string` values, valid only for attributes of types `number` or `string` and, if present, restricts the accepted values to a limited set of choices.
+ * `choices` is an optional list of dictionaries, valid only for attributes of types `number` or `string` and, if present, restricts the accepted values to a limited set of choices. A choice dictionary has the following fields:
+
+     * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`).
+     * `display_name` is an optional field of type `string` that can be used by clients to represent the choice in a user interface.
+
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the client should expect the device to disconnect and reconnect shortly after updating this attribute.
 
 ### Reserved Identifiers
@@ -761,7 +765,7 @@ Messages transmitted between devices and consumers must be in JSON format, as de
 
 In addition to the rules defined by the JSON format, the following general limits are imposed:
 
- * field names (object keys) must contain only alpha-numeric values, underscores and points; they must start with a letter or an underscore
+ * field names (dictionary keys) must contain only alpha-numeric values, underscores and points; they must start with a letter or an underscore
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
  * the maximum length of a field name is `64` characters
@@ -2272,7 +2276,7 @@ When the number of maximum supported parallel listen requests is reached, the de
         ...
     ]
 
-Each object in the returned list represents an event. Usually only one event is returned, right after it occurs. However if there are pending events that occurred between two listen requests, all of them are returned with one response, in chronological order. The response after a timeout is an empty list.
+Each dictionary in the returned list represents an event. Usually only one event is returned, right after it occurs. However if there are pending events that occurred between two listen requests, all of them are returned with one response, in chronological order. The response after a timeout is an empty list.
 
  * `type` is the type of the event, as defined in [Events](#events).
  * `params` are the parameters, as defined in [Events](#events).
