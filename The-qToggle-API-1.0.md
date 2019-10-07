@@ -795,7 +795,7 @@ The following restrictions apply, depending on the context of the value:
  * if a `max` restriction is defined and value data type is *string*, the value length must be less than or equal to the `max` value
  * if the `integer` restriction is defined and `true`, the value must be an integer number
  * if the `step` restriction is defined, the value must be equal to `min` plus a multiple of `step`
- * if the `choices` restriction is defined, the value must be equal to one of the values in the `choices` list
+ * if the `choices` restriction is defined, the value must be equal to one of the choice values in the `choices` list
  
 Certain attributes, such as the device `name` or a port `identifier` have specific value restrictions mentioned in their definition. Implementations may choose to apply other specific validations on the values of additional attributes.
 
@@ -1349,7 +1349,13 @@ This API function requires `admin` access level.
                 "max": number,
                 "integer": boolean,
                 "step": number,
-                "choices": number[]|string[]
+                "choices": [
+                    {
+                        "value": number|string,
+                        "display_name": string
+                    },
+                    ...
+                ]
             },
             ...
         }
@@ -1400,9 +1406,15 @@ Device's response:
                 "modifiable": true,
                 "unit": "MHz",
                 "choices": [
-                    "20",
-                    "40",
-                    "80"
+                    {
+                        "value": 20
+                    },
+                    {
+                        "value": 40
+                    },
+                    {
+                        "value": 80
+                    }
                 ]
             },
             "sleep_timeout": {
@@ -1709,7 +1721,13 @@ This API function requires at least `viewonly` access level.
                     "max": number,
                     "integer": boolean,
                     "step": number,
-                    "choices": number[]|string[]
+                    "choices": [
+                        {
+                            "value": number|string,
+                            "display_name": string
+                        },
+                        ...
+                    ]
                 },
                 ...
             }
@@ -1859,7 +1877,13 @@ This API function requires `admin` access level.
         "max": number,
         "integer": boolean,
         "step": number,
-        "choices": number[]
+        "choices": [
+            {
+                "value": number,
+                "display_name": string
+            },
+            ...
+        ]
     }
 
  * `id` is the identifier of the new port
@@ -1878,7 +1902,7 @@ This API function requires `admin` access level.
     * `invalid field: min` - the given `min` is not a number
     * `invalid field: max` - the given `max` is not a number of is less than given `min`
     * `invalid field: step` - the given `step` is not a number
-    * `invalid field: choices` - the given `choices` is not a list of numbers or is too long
+    * `invalid field: choices` - the given `choices` is not a list of dictionaries with expected fields or is too long
     * `too many ports` - the maximum number of supported virtual ports has been reached
 
 **Example**:
