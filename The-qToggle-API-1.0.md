@@ -191,6 +191,7 @@ The list of attributes exposed by a port or a device is not fixed - it can chang
 An attribute has the following fields:
 
  * `name` field of type `string` is the name of the attribute; field name restrictions apply to this field.
+ * `display_name` is an optional `string` field that can be used by the client to show the attribute in a user interface. The maximum length of this field's value is `64`.
  * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `64`.
  * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`.
  * `modifiable` field of type `boolean` tells whether the attribute can be modified or not.
@@ -231,9 +232,9 @@ This attribute is a name given to the device (usually the *hostname*). The gener
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32` and it cannot be empty.
 
-#### `description`
+#### `display_name`
 
-This attribute is a human-readable text that describes the device.
+This attribute is a human-readable text that can be used by the clients to show the device in a user interface.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
 
@@ -387,9 +388,9 @@ The general field name restrictions apply to this attribute.
 
 This `string` attribute is not modifiable. The maximum length of this attribute's value is `64`.
 
-#### `description`
+#### `display_name`
 
-This is a human-readable text that describes the port.
+This is a human-readable text that can be used by clients to show the port in a user interface.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
 
@@ -435,7 +436,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 #### `choices`
 
-This attribute attribute may be exposed by `number` ports to limit the accepted values. The device should be able to handle at least `256` choices for a port.
+This attribute attribute may be exposed by `number` ports to limit the accepted values. The device should be able to handle at least `32` choices for a port.
 
 This attribute is a list of dictionaries with the following fields:
 
@@ -1335,12 +1336,13 @@ This API function requires `admin` access level.
 
     {
         "name": string,
-        "description": string,
+        "display_name": string,
         "version": string,
         "api_version": string,
         ...,
         "definitions": {
             "<name>": {
+                "display_name": string,
                 "description": string,
                 "type": string,
                 "modifiable": boolean,
@@ -1388,11 +1390,11 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 855
+    Content-Length: 1083
 
     {
         "name": "lamp1",
-        "description": "First lamp switch device",
+        "display_name": "First lamp switch device",
         "version": "3.14.15f",
         "api_version": "1.0",
         "admin_password": "",
@@ -1401,6 +1403,7 @@ Device's response:
         "sleep_timeout": "300",
         "definitions": {
             "frequency": {
+                "display_name": "Frequency",
                 "description": "The operating frequency of the device",
                 "type": "number",
                 "modifiable": true,
@@ -1418,6 +1421,7 @@ Device's response:
                 ]
             },
             "sleep_timeout": {
+                "display_name": "Sleep Timeout",
                 "description": "Interval of inactivity after which device enters sleep mode",
                 "type": "number",
                 "modifiable": true,
@@ -1464,14 +1468,14 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 55
+    Content-Length: 51
     
     {
         "name": "lamp1",
         "description": "First lamp switch device",
         "admin_password": "test1234",
-        "frequency": "40",
-        "sleep_timeout": "300"
+        "frequency": 40,
+        "sleep_timeout": 300
     }
 
 Device's response:
@@ -1704,7 +1708,7 @@ This API function requires at least `viewonly` access level.
     [
         {
             "id": string,
-            "description": string,
+            "display_name": string,
             "type": string,
             "unit": string,
             "writable": boolean,
@@ -1713,6 +1717,7 @@ This API function requires at least `viewonly` access level.
             ...,
             "definitions": {
                 "<name>": {
+                    "display_name": string,
                     "description": string,
                     "type": string,
                     "modifiable": boolean,
@@ -1764,12 +1769,12 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 862
+    Content-Length: 962
 
     [
         {
             "id": "gpio0",
-            "description": "GPIO 0",
+            "display_name": "GPIO 0",
             "type": "boolean",
             "unit": "",
             "writable": true,
@@ -1779,11 +1784,13 @@ Device's response:
             "debounce": false,
             "definitions": {
                 "pull_up": {
+                    "display_name": Pull-up",
                     "description": "Controls the pull-up resistor",
                     "type": "boolean",
                     "modifiable": true
                 },
                 "debounce": {
+                    "display_name": Debounce Filter",
                     "description": "Enables the debounce filter",
                     "type": "boolean",
                     "modifiable": true
@@ -1792,7 +1799,7 @@ Device's response:
         },
         {
             "id": "adc0",
-            "description": "Analog-Digital Converter 0",
+            "display_name": "Analog-Digital Converter Input 0",
             "type": "number",
             "unit": "V",
             "writable": false,
@@ -1850,7 +1857,7 @@ Consumer's request:
     Content-Length: 56
 
     {
-        "description": "Lamp LED A",
+        "display_name": "Lamp LED A",
         "pull_up": true
     }
 
@@ -1929,11 +1936,11 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 171
+    Content-Length: 172
 
     {
         "id": "vport_a",
-        "description": "",
+        "display_name": "",
         "type": "boolean",
         "unit": "",
         "writable": true,
