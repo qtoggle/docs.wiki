@@ -1472,7 +1472,7 @@ Consumer's request:
     
     {
         "name": "lamp1",
-        "description": "First lamp switch device",
+        "display_name": "First lamp switch device",
         "admin_password": "test1234",
         "frequency": 40,
         "sleep_timeout": 300
