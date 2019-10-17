@@ -186,7 +186,7 @@ Each device must expose a set of standard [Common Device Attributes](#common-dev
 
 Devices may expose standard [Optional Device Attributes](#optional-device-attributes) and ports may expose standard [Optional Port Attributes](#optional-port-attributes). Optional attributes, if exposed, must have the definition and the meaning imposed by this document. Some of the optional attributes must be exposed by certain ports in certain circumstances, as noted by their description.
 
-The list of attributes exposed by a port or a device is not fixed - it can change at any time, meaning that new attributes may appear and existing attributes may be removed. The same applies to their definitions, unless they are standard.
+The list of attributes exposed by a port or a device is not fixed - it may change during the functioning of the device, meaning that new attributes may appear and existing attributes may be removed. The same applies to their definitions, unless they are standard.
 
 An attribute has the following fields:
 
