@@ -191,7 +191,7 @@ The list of attributes exposed by a port or a device is not fixed - it may chang
 An attribute has the following fields:
 
  * `name` field of type `string` is the name of the attribute; field name restrictions apply to this field.
- * `display_name` is an optional `string` field that can be used by the client to show the attribute in a user interface. The maximum length of this field's value is `64`.
+ * `display_name` is an optional `string` field that can be used by the consumer to show the attribute in a user interface. The maximum length of this field's value is `64`.
  * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `64`.
  * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`.
  * `modifiable` field of type `boolean` tells whether the attribute can be modified or not.
@@ -202,9 +202,9 @@ An attribute has the following fields:
  * `choices` is an optional list of dictionaries, valid only for attributes of types `number` or `string` and, if present, restricts the accepted values to a limited set of choices. A choice dictionary has the following fields:
 
      * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`) and represents the choice value.
-     * `display_name` is an optional field of type `string` that can be used by clients to display the choice in a user interface.
+     * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
 
- * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the client should expect the device to disconnect and reconnect shortly after updating this attribute.
+ * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the consumer should expect the device to disconnect and reconnect shortly after updating this attribute.
 
 ### Reserved Identifiers
 
@@ -234,7 +234,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 #### `display_name`
 
-This attribute is a human-readable text that can be used by the clients to show the device in a user interface.
+This attribute is a human-readable text that can be used by the consumer to show the device in a user interface.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
 
@@ -321,7 +321,7 @@ This attribute could be exposed by devices that allow IP configuration.
 
 The format used must be `i1.i2.i3.i4/m:g1.g2.g3.g4:d1.d2.d3.d4`, where `i1.i2.i3.i4` represents the IP address, `m` is the netmask in CIDR notation, `g1.g2.g3.g4` represents the default gateway and `d1.d2.d3.d4` represents the DNS server. An empty string value indicates the use of DHCP for IP configuration.
 
-Upon changing this attribute, the device should reestablish the network connection using the new parameters. The client may assume that the `reconnect` field of this attribute is always `true`.
+Upon changing this attribute, the device should reestablish the network connection using the new parameters. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
 This `string` attribute is modifiable.
 
@@ -339,7 +339,7 @@ Trailing colons are optional; for example, for an open network with no BSSID spe
  
 An empty string value may disable the WiFi connection.
 
-Upon changing this attribute, the device should reestablish the network connection using the new parameters. The client may assume that the `reconnect` field of this attribute is always `true`.
+Upon changing this attribute, the device should reestablish the network connection using the new parameters. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
 This `string` attribute is modifiable.
 
@@ -367,7 +367,7 @@ This `number` attribute is not modifiable.
 
 #### `config_name`
 
-This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by clients to provision the device with a default configuration.
+This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by consumers to provision the device with a default configuration.
 
 This `string` attribute is not modifiable.
 
@@ -390,7 +390,7 @@ This `string` attribute is not modifiable. The maximum length of this attribute'
 
 #### `display_name`
 
-This is a human-readable text that can be used by clients to show the port in a user interface.
+This is a human-readable text that can be used by consumers to show the port in a user interface.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
 
@@ -441,7 +441,7 @@ This attribute attribute may be exposed by `number` ports to limit the accepted 
 This attribute is a list of dictionaries with the following fields:
 
  * `value` is a mandatory field of type `number` and represents the choice value.
- * `display_name` is an optional field of type `string` that can be used by clients to display the choice in a user interface.
+ * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
 
 This attribute is not modifiable.
 
@@ -974,7 +974,7 @@ The token signature is obtained as follows:
 
     signature = HMACSHA256(BASE64(<header>) + "." + BASE64(<payload>), HEX(SHA256(<password>)))
 
-The HEX function transforms the result of the SHA256 digest into its lowercase hex representation, before being supplied to the HMACSHA256 function as a key. It is recommended that clients store this hex hash value instead of the original password.
+The HEX function transforms the result of the SHA256 digest into its lowercase hex representation, before being supplied to the HMACSHA256 function as a key. It is recommended that consumers store this hex hash value instead of the original password.
 
 The final token is obtained using the following formula:
 
