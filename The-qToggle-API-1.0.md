@@ -250,6 +250,12 @@ This attribute represents the version of the implemented qToggle API.
 
 This `string` attribute is not modifiable.
 
+#### `vendor`
+
+This attribute indicates vendor of this qToggle API implementation. The recommended format is `"{organization}/{implementation_name}"`.
+
+This `string` attribute is not modifiable.
+
 #### `admin_password`
 
 This attribute represents the device administrator password, associated to the `admin` username. See [Authentication](#authentication) for more details.
@@ -1203,7 +1209,7 @@ Device's request indicating that the value of the port named "gpio" just became 
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE1MTYyMzkwMjJ9.VDutv2nKyahapDJV_rZfhPKatKczahfq-kuoDZr71K8
     Content-Type: application/json; charset=utf-8
-    Content-Length: 92
+    Content-Length: n
     
     {
         "type": "value-change",
@@ -1291,7 +1297,6 @@ Device's *initial* request:
     Connection: close
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE1MTYyMzkwMjIsInVzciI6IjYyMWZhM2ZiIn0.oOmIwFPZPkwfeB-bXqgXVfyq1N7qUMMLYw36OFZljXY
-    
     Content-Length: 0
 
 Consumer's response calling the [`PATCH /ports/{id}/value`](#patch-portsidvalue) function:
@@ -1301,7 +1306,7 @@ Consumer's response calling the [`PATCH /ports/{id}/value`](#patch-portsidvalue)
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 5
+    Content-Length: n
     Method: PATCH
     Path: /ports/gpio0/value
     API-Call-Id: 6fb8387c190ab54c
@@ -1339,6 +1344,7 @@ This API function requires `admin` access level.
         "display_name": string,
         "version": string,
         "api_version": string,
+        "vendor": string,
         ...,
         "definitions": {
             "<name>": {
@@ -1390,13 +1396,14 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 1083
+    Content-Length: n
 
     {
         "name": "lamp1",
         "display_name": "First lamp switch device",
         "version": "3.14.15f",
         "api_version": "1.0",
+        "vendor": "qtoggle/qtoggleserver",
         "admin_password": "",
         "flags": ["firmware", "listen"],
         "frequency": "40",
@@ -1468,7 +1475,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 51
+    Content-Length: n
     
     {
         "name": "lamp1",
@@ -1516,7 +1523,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 24
+    Content-Length: n
     
     {
         "factory": false
@@ -1588,7 +1595,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 203
+    Content-Length: n
 
     {
         "version": "3.12c",
@@ -1642,7 +1649,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 26
+    Content-Length: n
     
     {
         "version": "3.15f"
@@ -1689,7 +1696,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 25
+    Content-Length: n
 
     {
         "level": "admin"
@@ -1769,7 +1776,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 962
+    Content-Length: n
 
     [
         {
@@ -1854,7 +1861,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 56
+    Content-Length: n
 
     {
         "display_name": "Lamp LED A",
@@ -1922,7 +1929,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 46
+    Content-Length: n
 
     {
         "id": "vport_a",
@@ -1936,7 +1943,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 172
+    Content-Length: n
 
     {
         "id": "vport_a",
@@ -2033,7 +2040,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 4
+    Content-Length: n
 
     true
 
@@ -2079,7 +2086,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 5
+    Content-Length: n
     
     false
 
@@ -2145,7 +2152,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 100
+    Content-Length: n
 
     {
         "values": [true, false, true, false],
@@ -2207,7 +2214,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 212
+    Content-Length: n
 
     {
         "enabled": "true",
@@ -2267,7 +2274,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 240
+    Content-Length: n
 
     {
         "enabled": "true",
@@ -2341,7 +2348,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 124
+    Content-Length: n
 
     [
         {
@@ -2400,7 +2407,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 179
+    Content-Length: n
 
     {
         "enabled": "true",
@@ -2457,7 +2464,7 @@ Consumer's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 208
+    Content-Length: n
 
     {
         "enabled": "true",
