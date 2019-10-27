@@ -1444,6 +1444,8 @@ Device's response:
 
 Updates one or more device attributes. Only the specified attributes will be updated.
 
+When deciding the order of applying the attributes, the device must take into account that (the presence of) some attributes may depend on the values of other attributes.
+
 This API function requires `admin` access level.
 
 **Request** has the following body:
@@ -1819,6 +1821,8 @@ Device's response:
 #### `PATCH /ports/{id}`
 
 Updates one or more attributes of a given port. Only the specified attributes will be updated.
+
+When deciding the order of applying the attributes, the device must take into account that (the presence of) some attributes may depend on the values of other attributes.
 
 This API function requires `admin` access level.
 
