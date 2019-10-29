@@ -562,7 +562,7 @@ Transform expressions, represented by the `transform_write` and `transform_read`
 
 Additional checks should be performed by the device to detect circular dependencies when a value expression is set. A port's value expression can however depend directly on the port itself without creating a circular dependency; in this case, the new value will in fact depend on the old value of that port. For example, the following value expression associated to port `gpio0` must be evaluated when `gpio1` or `gpio2` change but not when `gpio0` changes:
 
-    IF(OR($gpio1, $gpio2), NOT($gpio0), $gpio0)
+    IF(OR($gpio1, $gpio2), NOT($), $)
 
 Transform expresssions must not depend on any other ports than the port itself.
 
