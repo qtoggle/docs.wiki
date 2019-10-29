@@ -536,9 +536,11 @@ Expressions depending on inexistent or disabled ports must simply be ignored. Th
 
 All three attributes use the same expression syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
 
-    expr = const|$id|func(expr, ...)
+    expr = const|$|$id|func(expr, ...)
 
-Simply put, an expression normally consists of functions whose arguments can be either constants, port values or other functions. Expressions can also be simple constants or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while constants and function names are written as they are. Expressions are *case sensitive*. Any number of white space characters can be present anywhere around constants, function names or port names. 
+Simply put, an expression normally consists of functions whose arguments can be either constants, port values or other functions. Expressions can also be simple constants or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while constants and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
+
+Expressions are *case sensitive*. Any number of white space characters can be present anywhere around constants, function names or port names. 
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
@@ -558,7 +560,7 @@ Transform expressions, represented by the `transform_write` and `transform_read`
 
 ### Expression Validation
 
-Additional checks should be performed by the device to detect circular dependencies when a value expression is set. A port's value expression can however depend directly on the port itself without creating a circular dependency; in this case, the new value will depend on the old value of that port. For example, the following value expression associated to port `gpio0` must be evaluated when `gpio1` or `gpio2` change but not when `gpio0` changes:
+Additional checks should be performed by the device to detect circular dependencies when a value expression is set. A port's value expression can however depend directly on the port itself without creating a circular dependency; in this case, the new value will in fact depend on the old value of that port. For example, the following value expression associated to port `gpio0` must be evaluated when `gpio1` or `gpio2` change but not when `gpio0` changes:
 
     IF(OR($gpio1, $gpio2), NOT($gpio0), $gpio0)
 
