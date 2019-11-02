@@ -760,9 +760,9 @@ The following expression represents the logically inverse value of port `gpio1`:
 
     NOT($gpio1)
 
-The following expression implements a *flip-flop* on port `gpio2`, controlled using`gpio1`; it will invert the value of `gpio2` each time `gpio1` becomes `true`:
+The following expression implements a *flip-flop* on a port, controlled using`gpio1`; it will invert the value of the port each time `gpio1` becomes `true`:
 
-    IF($gpio1, NOT($gpio2), $gpio2)
+    IF($gpio1, NOT($), $)
 
 The following expression computes the double of the `adc0`, capping it at `1536`:
 
