@@ -707,6 +707,10 @@ Returns the value of `v` rounded to `d` digits after the decimal point.
 
 Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
 
+#### `TIMEMS()`
+
+Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
+
 #### `HELD(v, k, t)`
 
 Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
@@ -753,6 +757,10 @@ Takes no arguments and returns the current minute (`0` to `59`). The local real 
 #### `SECOND()`
 
 Takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+
+#### `MILLISECOND()`
+
+Takes no arguments and returns the current millisecond (`0` to `999`).
 
 ### Examples
 
