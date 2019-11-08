@@ -26,6 +26,7 @@
   - [Messages](#messages)
     - [The JSON Format](#the-json-format)
     - [Limits](#limits)
+    - [JSON References](#json-references)
     - [Value Validation](#value-validation)
   - [The HTTP Protocol](#the-http-protocol)
       - [Status Codes](#status-codes)
@@ -798,6 +799,16 @@ In addition to the rules defined by the JSON format, the following general limit
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
+### JSON References
+
+To reduce repeated content in message payloads, a mechanism similar to JSON Schema References may be used when generating JSON messages.
+
+The special dictionary `{"$ref": <pointer>}` may appear instead of any JSON value and, upon reception, must be replaced by the referenced value. The value of `<pointer>` must be a string representing a URI reference to a value inside the received JSON document itself, starting with a fragment indicator `#` and followed by the pointer location, as described by RFC 6901.
+
+The emitting party may choose to use JSON references when generating messages, but only in some limited cases, clearly indicated throughout this document. In these cases, the receiving party must be prepared to deal with such a message and to properly dereference any pointers.
+
+When encountering an invalid JSON pointer syntax or a pointer whose target reference cannot be found inside the JSON document, the receiving party should consider the message invalid.
+
 ### Value Validation
 
 Ports and attributes have values which need to be validated before applied, when processing an API call. Regardless of their data types, values must be syntactically correct, according to JSON.
@@ -1205,6 +1216,8 @@ The `Content-Type` header must be set to `application/json; charset=utf-8`. The 
 
 The device must use the configured `timeout` parameter to determine how long to wait for a response from the consumer. The device must retry sending the webhook request in case of failures, according to the `retries` parameter. Failures are any timeouts, responses with statuses that are not 200 and other network errors. Setting the `retries` parameter to `0` disables the retry mechanism.
 
+The request body may contain [JSON References](#json-references).
+
 #### Event Queues
 
 Since events might be generated with a faster rate than webhook requests can be acknowledged, the device must keep a queue of events to be sent to the consumer via webhooks. New events must be pushed back to the queue and they must be served one by one to the consumer via a webhook request. Webhook requests must never be sent simultaneously. An event is removed from the queue when a successful webhook response is received or when the number of retries is reached. When the capacity of the queue is reached, the oldest (first) event is dropped. The capacity of the webhook events queue is left to the implementation.
@@ -1384,6 +1397,8 @@ Each field in the response represents an attribute with its associated value. Fo
 An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
 
 Definitions for [Common Device Attributes](#common-device-attributes) should not be included in the response, since their definitions are imposed by this document.
+
+The response body may contain [JSON References](#json-references).
 
 **Status codes**:
 
@@ -1766,6 +1781,8 @@ The special field `value` represents the current value of the port. For disabled
 The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
 
 Definitions for [Common Port Attributes](#common-port-attributes) should not be included in the response, since their definitions are imposed by this document.
+
+The response body may contain [JSON References](#json-references).
 
 **Status codes**:
 
@@ -2337,6 +2354,8 @@ Each dictionary in the returned list represents an event. Usually only one event
 
  * `type` is the type of the event, as defined in [Events](#events).
  * `params` are the parameters, as defined in [Events](#events).
+
+The response body may contain [JSON References](#json-references).
 
 **Status codes**:
 
