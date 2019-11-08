@@ -1937,6 +1937,8 @@ This API function requires `admin` access level.
 
 **Response** has the same body as one of the list elements in the response of the [`GET /ports`](#get-ports) API function call, representing the attributes of the newly created port.
 
+The response body may contain [JSON References](#json-references).
+
 **Status codes**:
 
  * `201 Created` - the API call was successful
