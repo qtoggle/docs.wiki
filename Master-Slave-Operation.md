@@ -330,7 +330,7 @@ Each record in the list represents a slave device.
 
 For the rest of the fields, see [Parameters](#parameters).
 
-The response body may contain [JSON References](#json-references).
+The response body may contain JSON References.
 
 **Status codes**:
 
@@ -480,7 +480,7 @@ For more details on the meaning of each field, see [Parameters](#parameters).
 
 **Response** has the same body as one of the list elements in the response of the [`GET /devices`](#get-devices) API function call, representing the attributes of the newly added device.
 
-The response body may contain [JSON References](#json-references).
+The response body may contain JSON References.
 
 **Status codes**:
 
@@ -679,7 +679,7 @@ The response to this API call should not contain any authentication token.
     
 Fields `type` and `params` represent the type and the parameters of the event.
 
-The request body may contain [JSON References](#json-references).
+The request body may contain JSON References.
 
 **Response** has no body.
 
