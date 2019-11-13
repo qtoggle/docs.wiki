@@ -547,15 +547,15 @@ A function may have zero, one or more comma-separated arguments; regardless of t
 
 ### Expression Evaluation
 
-A value expression that belongs to an enabled port must be evaluated each time one of the ports that are part of the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled. A value expression must also be evaluated when the associated port changes its value. 
+A value expression that belongs to an enabled port must be evaluated each time one of the ports that are part of the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
 
-Special care must be taken however to prevent evaluation loops. In particular, if a port's expression directly references its port, the expression must never be reevaluated when that port's value changes if the value change has been triggered by the evaluation of the port's expression. Implementations should ideally keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+Special care must be taken however to prevent evaluation loops. In particular, if an expression directly references its port, the expression must never be reevaluated when that port's value changes if the value change has been triggered by the evaluation of the port's expression itself. Implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
-After evaluation, the resulted value must be written to its associated port. 
+After evaluation of a value expression, the resulted value must be written to its associated port.
 
 A value expression that references one of the time-related functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE` and `SECOND`) must be evaluated each second.
 
-A value expression that references a function depending on time in milliseconds (`HELD`, `DELAY`) must be evaluated as often as possible.
+A value expression that references a function depending on time in milliseconds (`TIMEMS`, `HELD`, `DELAY`) should be evaluated as often as possible.
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively.
 
