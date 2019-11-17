@@ -553,7 +553,7 @@ Special care must be taken however to prevent evaluation loops. In particular, i
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
-A value expression that references one of the time-related functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE` and `SECOND`) must be evaluated each second.
+A value expression that references one of the time-related functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must be evaluated each second.
 
 A value expression that references a function depending on time in milliseconds (`TIMEMS`, `HELD`, `DELAY`) should be evaluated as often as possible.
 
@@ -762,6 +762,10 @@ Takes no arguments and returns the current second (`0` to `59`). The local real 
 #### `MILLISECOND()`
 
 Takes no arguments and returns the current millisecond (`0` to `999`).
+
+#### `HMSINTERVAL(h1, m1, [s1], h2, m2, [s2])`
+
+Takes four or six arguments representing the hour, minute and an optional second that make up a start moment and the hour, minute and optional second that make up a stop moment, respectively. If `s1` and `s2` are omitted, they must be considered `0` and `59`, respectively. Returns `true` if current time is between the start and stop moments (inclusively) and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
 
 ### Examples
 
