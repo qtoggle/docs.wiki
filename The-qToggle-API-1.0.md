@@ -25,7 +25,7 @@
     - [Examples](#examples)
   - [Messages](#messages)
     - [The JSON Format](#the-json-format)
-    - [Limits](#limits)
+    - [Limits And Restrictions](#limits-and-restrictions)
     - [JSON References](#json-references)
     - [Value Validation](#value-validation)
   - [The HTTP Protocol](#the-http-protocol)
@@ -191,7 +191,7 @@ The list of attributes exposed by a port or a device is not fixed - it may chang
 
 An attribute has the following fields:
 
- * `name` field of type `string` is the name of the attribute; field name restrictions apply to this field.
+ * `name` field of type `string` is the name of the attribute; field name [restrictions](#limits-and-restrictions) apply to this field.
  * `display_name` is an optional `string` field that can be used by the consumer to show the attribute in a user interface. The maximum length of this field's value is `64`.
  * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `64`.
  * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`.
@@ -229,7 +229,7 @@ These are attributes that must be exposed by all devices.
 
 #### `name`
 
-This attribute is a name given to the device (usually the *hostname*). The general field name restrictions apply to this attribute.
+This attribute is a name given to the device (usually the *hostname*). The general field name [restrictions](#limits-and-restrictions) apply to this attribute.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32` and it cannot be empty.
 
@@ -391,7 +391,7 @@ These are attributes that must be exposed by all ports.
 
 This is an identifier that is unique per qToggle device and represents in a way the name of the port.
 
-The general field name restrictions apply to this attribute.
+The general field name [restrictions](#limits-and-restrictions) apply to this attribute.
 
 This `string` attribute is not modifiable. The maximum length of this attribute's value is `64`.
 
@@ -788,11 +788,11 @@ The following expression computes the double of the `adc0`, capping it at `1536`
 
 Messages transmitted between devices and consumers must be in JSON format, as defined by RFC 7159. Generally, it is preferred that a field that is not available/not applicable be absent from the message, rather than being sent with an associated `null` value. However, both the consumer and the device must be prepared to receive and parse `null` values and to treat corresponding fields as not available/not applicable.
 
-### Limits
+### Limits And Restrictions
 
 In addition to the rules defined by the JSON format, the following general limits are imposed:
 
- * field names (dictionary keys) must contain only alpha-numeric values, underscores and points; they must start with a letter or an underscore
+ * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore; the following regular expression can be used to validate field names: `^[_a-zA-Z][_a-zA-Z0-9-]*$`
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
  * the maximum length of a field name is `64` characters
