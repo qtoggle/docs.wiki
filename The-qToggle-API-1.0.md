@@ -801,7 +801,9 @@ In addition to the rules defined by the JSON format, the following general limit
  * the maximum number of fields in a record is `256`
  * the maximum length of a JSON-formatted message is `10240` bytes
  
-The following regular expression can be used to validate field names: `^[_a-zA-Z][_a-zA-Z0-9-]{0,63}$`.
+The following regular expression can be used to validate field names:
+
+    `^[_a-zA-Z][_a-zA-Z0-9-]{0,63}$`
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
