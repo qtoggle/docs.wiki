@@ -803,7 +803,7 @@ In addition to the rules defined by the JSON format, the following general limit
  
 The following regular expression can be used to validate field names:
 
-    `^[_a-zA-Z][_a-zA-Z0-9-]{0,63}$`
+    ^[_a-zA-Z][_a-zA-Z0-9-]{0,63}$
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
