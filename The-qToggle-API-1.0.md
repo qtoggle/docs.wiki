@@ -792,7 +792,7 @@ Messages transmitted between devices and consumers must be in JSON format, as de
 
 In addition to the rules defined by the JSON format, the following general limits are imposed:
 
- * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore; the following regular expression can be used to validate field names: `^[_a-zA-Z][_a-zA-Z0-9-]*$`
+ * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
  * the maximum length of a field name is `64` characters
@@ -800,6 +800,8 @@ In addition to the rules defined by the JSON format, the following general limit
  * the maximum number of values in a list is `256`
  * the maximum number of fields in a record is `256`
  * the maximum length of a JSON-formatted message is `10240` bytes
+ 
+The following regular expression can be used to validate field names: `^[_a-zA-Z][_a-zA-Z0-9-]{0,63}$`.
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
