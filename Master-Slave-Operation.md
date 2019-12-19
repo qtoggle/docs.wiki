@@ -276,7 +276,9 @@ This event type requires `admin` access level.
 
 ### `slave-device-add`
 
-A `slave-device-add` event is triggered by the master when a new slave device has been added using [`POST /devices`](#post-devices). This event has the same parameters as an element of the list returned  by the [`GET /devices`](#get-devices) API function call.
+A `slave-device-add` event is triggered by the master when a new slave device has been added using [`POST /devices`](#post-devices). This event might be triggered by a master device at startup, when loading slaves; for slaves that are already present on a client, the client should handle `slave-device-add` events just like a `slave-device-update` event.
+
+This event has the same parameters as an element of the list returned  by the [`GET /devices`](#get-devices) API function call.
 
 This event type requires `admin` access level.
 
