@@ -1132,7 +1132,7 @@ This event type requires at least `viewonly` access level.
 
 #### `port-add`
 
-A `port-add` event is triggered a port is added to the device.
+A `port-add` event is triggered a port is added to the device. This event might be triggered by a device at startup, when loading ports; for ports that are already present, clients should handle `port-add` events just like a `port-update` event.
  
 This event has the same parameters as one of the list elements in the response of the [`GET /ports`](#get-ports) API function call.
 
