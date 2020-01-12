@@ -1171,11 +1171,13 @@ The optional [`GET /listen`](#get-listen) API function allows implementing so-ca
 
 #### Listen Sessions
 
-A listening *session* is made up of repetitive listen requests issued by the same consumer with small pauses between them. A consumer must identify itself at every listen request with a `session_id` argument. Ideally listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses not covered by a listen request. The role of these sessions is to allow the device to store events between successive listen requests and to serve them with the consumer's next incoming listen request.
+A listening *session* is made up of repetitive listen requests issued by the same consumer with small pauses between them. A consumer must identify itself at every listen request with a `session_id` argument. Ideally listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses not covered by a listen request. The role of these sessions is to allow the device to store events between successive listen requests and to serve them to the consumer's next listen request.
 
 A `session_id` is composed of up to `32` alpha-numeric and dash characters and it's up to the consumer to choose it. The recommended way of building such an id is to start with a consumer-specific text, such as "webclient", and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of these `session_id` values.
 
-The session must be preserved after the listen request has been responded, until a new listen response with the same `session_id` is received. However in the absence of a new request, the session should be deleted after a number of seconds equal to the last listen timeout. The maximum number of simultaneous listen sessions is left to the implementation. However, it must be the same as the maximum number of supported parallel listen requests.
+The session must be preserved after the listen request has been responded, until a new listen response with the same `session_id` is received. However, in the absence of a new request, the session should be deleted after a number of seconds equal to the last listen timeout.
+
+The maximum number of simultaneous listen sessions is left to the implementation and is the same as the maximum number of supported parallel listen requests. If this limit has been reached and a listen request for a new session is received, the device should choose one of the existing sessions and close it by immediately responding to corresponding request.
 
 The device must keep track of the access level corresponding to each session. The access level is updated with every listen request. Only events that are accessible to the session's access level will be served to the respective session.
 
