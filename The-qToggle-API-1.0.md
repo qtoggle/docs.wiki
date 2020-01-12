@@ -1281,7 +1281,7 @@ If the mechanism is enabled, the device will issue an *initial* HTTP request to 
 
 When a session ends (an empty HTTP response is received, timeout is reached or an error occurs), the device must immediately start a new session by issuing a new *initial* HTTP request.
 
-No more than one session per device must be allowed by the consumer. Upon receiving a valid and authenticated *initial* HTTP request from a device, the consumer must immediately respond to any other waiting *initial* HTTP request coming from the same device, identified by its `device_id`. The response must be an *empty* HTTP response carying no API call details.
+No more than one session per device must be allowed by the consumer. Upon receiving a valid and authenticated *initial* HTTP request from a device, the consumer must immediately respond to any other waiting *initial* HTTP request coming from the same device, identified by its `device_id`. The response must be an *empty* HTTP response carrying no API call details.
 
 ### Headers
 
@@ -2339,13 +2339,15 @@ Device's response:
 
 #### `GET /listen`
 
-Waits for an event to occur on the device and. The request is responded as soon as the first event occurs. If there are pending events for the requesting consumer, they are served right away. For more details, see the [Listening](#listening) notification mechanism.
+Waits for events to occur on the device. The request is responded as soon as the first event occurs. If there are pending events for the requesting consumer's session, they are served right away. For more details, see the [Listening](#listening) notification mechanism.
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"listen"` flag in the `flags` device attribute.
 
 This API function requires at least `viewonly` access level.
 
-When the number of maximum supported parallel listen requests is reached, the device must immediately respond to an existing listen request with a response with no events and thus free a connection. When a request with a `session_id` is received while another pending listen request with the same `session_id` exists, the latter must be immediately responded with no events.
+When the number of maximum supported parallel listen requests is reached and a listen request with for a new session is received, the device must immediately respond to an existing listen request with a response with no events and thus free a session.
+
+When a request with a `session_id` is received while another pending listen request with the same `session_id` exists, the latter must be immediately responded with no events.
 
 **Request** has the following query arguments:
 
