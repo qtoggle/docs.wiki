@@ -1171,7 +1171,7 @@ The optional [`GET /listen`](#get-listen) API function allows implementing so-ca
 
 #### Listen Sessions
 
-A listening *session* is made up of repetitive listen requests issued by the same consumer with relatively small pauses between them. A consumer must identify itself at every listen request with a `session_id` argument. Ideally listen requests should have no pause between them, but in reality, the network latency as well as by the non-negligible processing time will induce small systematic pauses not covered by a listen request. The role of these sessions is to allow the device to store events between successive listen requests and to serve them with the consumer's next incoming listen request.
+A listening *session* is made up of repetitive listen requests issued by the same consumer with small pauses between them. A consumer must identify itself at every listen request with a `session_id` argument. Ideally listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses not covered by a listen request. The role of these sessions is to allow the device to store events between successive listen requests and to serve them with the consumer's next incoming listen request.
 
 A `session_id` is composed of up to `32` alpha-numeric and dash characters and it's up to the consumer to choose it. The recommended way of building such an id is to start with a consumer-specific text, such as "webclient", and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of these `session_id` values.
 
