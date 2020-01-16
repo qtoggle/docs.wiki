@@ -1112,7 +1112,7 @@ A `value-change` event is triggered when the value of a port changes. Determinin
 
  * `id` represents the identifier of the port whose value has changed
  * `value` represents the new value of the port
-
+ 
 This event type requires at least `viewonly` access level.
 
 #### `port-update`
@@ -2090,6 +2090,8 @@ Device's response:
 #### `PATCH /ports/{id}/value`
 
 Sets the value of a port. The port's attributes `enabled` and `writable` must be `true` for this function to succeed. The value type must match the port type and will be written to the port right away; the request is responded *after* writing is complete.
+
+If the port value hasn't changed after the writing is complete (i.e. the port is written a value but reads the old value), the device should trigger a `value-change` event for that port, even though port value stays the same. This is to inform the consumer calling `PATCH /ports/{id}/value` that the written value was ignored.
 
 This API function requires at least `normal` access level.
 
