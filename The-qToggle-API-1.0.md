@@ -555,7 +555,7 @@ After evaluation of a value expression, the resulted value must be written to it
 
 A value expression that references one of the time-related functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must be evaluated each second.
 
-A value expression that references a function depending on time in milliseconds (`TIMEMS`, `HELD`, `DELAY`) should be evaluated as often as possible.
+A value expression that references a function depending on time in milliseconds (`DELAY`, `HELD`, `SEQUENCE`, `TIMEMS`) should be evaluated as often as possible.
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively.
 
@@ -711,6 +711,12 @@ Takes no arguments and returns the current Unix timestamp, in seconds. For devic
 #### `TIMEMS()`
 
 Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
+
+#### `SEQUENCE(v1, d1, ...)`
+
+Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, .... The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
+
+In a way, `SEQUENCE` is similar to the [`POST /ports/{id}/sequence`](#post-portsidsequence) API calls when `repeat` is set to `0` (i.e. repeat indefinitely).
 
 #### `HELD(v, k, t)`
 
