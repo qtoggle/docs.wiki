@@ -714,7 +714,7 @@ Takes no arguments and returns the current Unix timestamp, in milliseconds. For 
 
 #### `SEQUENCE(v1, d1, ...)`
 
-Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, .... The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
+Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, ... (in milliseconds). The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
 
 The reference moment should be the moment when the expression is assigned to the port.
 
