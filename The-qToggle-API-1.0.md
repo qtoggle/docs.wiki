@@ -533,6 +533,8 @@ A port cannot have an expression and a sequence at the same time. If the port is
 
 Expressions depending on inexistent or disabled ports must simply be ignored. They should not be removed from the port, nor should they affect the value of the port in any way.
 
+Expressions may have internal state, where they store details such as recent last few values or timing information. This state should not be persisted across device resets. The state of port expressions must be reset upon port disabling/enabling.
+
 ### Syntax
 
 All three attributes use the same expression syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
@@ -590,192 +592,248 @@ Constants may be either literal numbers or predefined constant names. Literal nu
 
 Most of the functions are mandatory for all implementations. There are a few functions, however, that must be implemented only by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
 
-The following functions must be supported by all implementations that accept expressions:
+The following functions must be supported by all implementations that accept expressions, unless stated otherwise.
 
-#### `ADD(v1, v2, ...)`
+#### Arithmetic
 
-Takes at least two arguments and returns the sum of all arguments.
+ * `ADD(v1, v2, ...)`
 
-#### `SUB(v1, v2)`
+    Takes at least two arguments and returns the sum of all arguments.
 
-Returns the difference between `v1` and `v2`.
+ * `SUB(v1, v2)`
 
-#### `MUL(v1, v2, ...)`
+    Returns the difference between `v1` and `v2`.
 
-Takes at least two arguments and returns the result of the multiplication of all arguments.
+ * `MUL(v1, v2, ...)`
 
-#### `DIV(v1, v2)`
+    Takes at least two arguments and returns the result of the multiplication of all arguments.
 
-Returns the integer division of `v1` by `v2`.
+ * `DIV(v1, v2)`
 
-#### `MOD(v1, v2)`
+    Returns the integer division of `v1` by `v2`.
 
-Returns the modulo of the division of `v1` by `v2`.
+ * `MOD(v1, v2)`
 
-#### `AND(v1, v2, ...)`
+    Returns the modulo of the division of `v1` by `v2`.
 
-Performs the logical *and* operation between all arguments.
+#### Logic
 
-#### `OR(v1, v2, ...)`
+ * `AND(v1, v2, ...)`
 
-Performs the logical *or* operation between all arguments.
+    Performs the logical *and* operation between all arguments.
 
-#### `NOT(v)`
+ * `OR(v1, v2, ...)`
 
-Returns the logical negation of its argument.
+    Performs the logical *or* operation between all arguments.
 
-#### `XOR(v1, v2)`
+ * `NOT(v)`
 
-Performs the logical *exclusive or* operation between `v1` and `v2`.
+    Returns the logical negation of its argument.
 
-#### `BITAND(v1, v2)`
+ * `XOR(v1, v2)`
 
-Performs the bitwise *and* operation between `v1` and `v2`.
+    Performs the logical *exclusive or* operation between `v1` and `v2`.
 
-#### `BITOR(v1, v2)`
+#### Bitwise
 
-Performs the bitwise *or* operation between `v1` and `v2`.
+ * `BITAND(v1, v2)`
 
-#### `BITNOT(v)`
+    Performs the bitwise *and* operation between `v1` and `v2`.
 
-Returns the bitwise *complement* of `v`.
+ * `BITOR(v1, v2)`
 
-#### `BITXOR(v1, v2)`
+    Performs the bitwise *or* operation between `v1` and `v2`.
 
-Performs the bitwise *exclusive or* operation between `v1` and `v2`.
+ * `BITNOT(v)`
 
-#### `SHL(v, k)`
+    Returns the bitwise *complement* of `v`.
 
-Performs the bitwise *shift left* operation on `v` with `k` bits.
+ * `BITXOR(v1, v2)`
 
-#### `SHR(v, k)`
+    Performs the bitwise *exclusive or* operation between `v1` and `v2`.
 
-Performs the bitwise *shift right* operation on `v` with `k` bits.
+ * `SHL(v, k)`
 
-#### `IF(c, t, f)`
+    Performs the bitwise *shift left* operation on `v` with `k` bits.
 
-If `c` is `true`, returns `t`; otherwise returns `f`.
+ * `SHR(v, k)`
 
-#### `EQ(v1, v2)`
+    Performs the bitwise *shift right* operation on `v` with `k` bits.
 
-Returns `true` if `v1` is equal to `v2`; otherwise returns `false`.
+#### Comparison
 
-#### `GT(v1, v2)`
+ * `IF(c, t, f)`
 
-Returns `true` if `v1` is greater than `v2`; otherwise returns `false`.
+    If `c` is `true`, returns `t`; otherwise returns `f`.
 
-#### `GTE(v1, v2)`
+ * `EQ(v1, v2)`
 
-Returns `true` if `v1` is greater than or equal to `v2`; otherwise returns `false`.
+    Returns `true` if `v1` is equal to `v2`; otherwise returns `false`.
 
-#### `LT(v1, v2)`
+ * `GT(v1, v2)`
 
-Returns `true` if `v1` is less than `v2`; otherwise returns `false`.
+    Returns `true` if `v1` is greater than `v2`; otherwise returns `false`.
 
-#### `LTE(v1, v2)`
+ * `GTE(v1, v2)`
 
-Returns `true` if `v1` is less than or equal to `v2`; otherwise returns `false`.
+    Returns `true` if `v1` is greater than or equal to `v2`; otherwise returns `false`.
 
-#### `ABS(v)`
+ * `LT(v1, v2)`
 
-Returns the absolute value of `v`.
+    Returns `true` if `v1` is less than `v2`; otherwise returns `false`.
 
-#### `SGN(v)`
+ * `LTE(v1, v2)`
 
-Returns `1` if `v` is strictly positive, `-1` if `v` is negative and `0` if it's `0`.
+    Returns `true` if `v1` is less than or equal to `v2`; otherwise returns `false`.
 
-#### `MIN(v1, v2, ...)`
+#### Sign
 
-Takes at least two arguments and returns the minimum among them.
+ * `ABS(v)`
 
-#### `MAX(v1, v2, ...)`
+    Returns the absolute value of `v`.
 
-Takes at least two arguments and returns the maximum among them.
+ * `SGN(v)`
 
-#### `FLOOR(v)`
+    Returns `1` if `v` is strictly positive, `-1` if `v` is negative and `0` if it's `0`.
 
-Returns the largest integer value less than or equal to `v`.
+#### Aggregation
 
-#### `CEIL(v)`
+ * `MIN(v1, v2, ...)`
 
-Returns the smallest integer value greater than or equal to `v`.
+    Takes at least two arguments and returns the minimum among them.
 
-#### `ROUND(v, d)`
+ * `MAX(v1, v2, ...)`
 
-Returns the value of `v` rounded to `d` digits after the decimal point.
+    Takes at least two arguments and returns the maximum among them.
 
-#### `TIME()`
+ * `AVG(v1, v2, ...)`
 
-Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
+    Takes at least two arguments and returns their arithmetic average (mean).
 
-#### `TIMEMS()`
+#### Rounding
 
-Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
+ * `FLOOR(v)`
 
-#### `SEQUENCE(v1, d1, ...)`
+    Returns the largest integer value less than or equal to `v`.
 
-Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, ... (in milliseconds). The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
+ * `CEIL(v)`
 
-The reference moment should be the moment when the expression is assigned to the port.
+    Returns the smallest integer value greater than or equal to `v`.
 
-If the last delay is missing, it is considered `0`.
+ * `ROUND(v, d)`
 
-In a way, `SEQUENCE` is similar to the [`POST /ports/{id}/sequence`](#post-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
+    Returns the value of `v` rounded to `d` digits after the decimal point.
 
-#### `HELD(v, k, t)`
+#### Time
 
-Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
+ * `TIME()`
 
-#### `DELAY(v, t)`
+    Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
 
-Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+ * `TIMEMS()`
 
-#### `HYST(v, t1, t2)`
+    Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
 
-Implements a hysteresis around value `v`; returned value is as follows:
+#### Date
 
- * if previously returned result was `false` and value `v` is below or equal to threshold `t1`, returns `false`; returns `true` otherwise
- * if previously returned result was `true` and value `v` is above or equal to threshold `t2`, returns `true`; returns `false` otherwise
+Functions in this category must only be implemented by devices with support for real date/time.
+
+ * `YEAR()`
+
+    Takes no arguments and returns the current year (e.g. `1985`).
+
+ * `MONTH()`
+
+    Takes no arguments and returns the current month (`1` to `12`).
+
+ * `DAY()`
+
+    Takes no arguments and returns the current day of the month (`1` to `31`).
+
+ * `DOW()`
+
+    Takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
+
+ * `HOUR()`
+
+    Takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
+
+ * `MINUTE()`
+
+    Takes no arguments and returns the current minute (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+
+ * `SECOND()`
+
+    Takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+
+ * `MILLISECOND()`
+
+    Takes no arguments and returns the current millisecond (`0` to `999`).
+
+ * `HMSINTERVAL(h1, m1, [s1], h2, m2, [s2])`
+
+    Takes four or six arguments representing the hour, minute and an optional second that make up a start moment and the hour, minute and optional second that make up a stop moment, respectively. If `s1` and `s2` are omitted, they must be considered `0` and `59`, respectively. Returns `true` if current time is between the start and stop moments (inclusively) and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+
+#### Time Processing
+
+ * `DELAY(v, t)`
+
+    Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+
+ * `HELD(v, k, t)`
+
+    Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
+
+ * `ACC(v, a)`
+ 
+    Accumulates changes in `v`, using `a` as previous accumulator value. Calculates the difference from current `v` and last evaluated value for `v`. Adds the difference to `a` and returns the value.
     
-Previously returned value is initially considered `0`.
+    Initial value (when the last `v` value is not known) is `a`.
 
-The following functions must be implemented by devices with support for real date/time:
+ * `DERIV(v)`
+ 
+    Computes the *discrete derivative* of `v`. It returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds) that has passed since the last `v` value evaluation.
+    
+    Initial value (when the last `v` value is not known) is `0`.
 
-#### `YEAR()`
+ * `INTEG(v, a)`
 
-Takes no arguments and returns the current year (e.g. `1985`).
+    Computes the *discrete integral* of `v`, using `a` as previous accumulator value. It multiplies the arithmetic mean of current `v` and last `v` by the amount of time (in seconds) that has passed since the last `v` value evaluation, adds it to `a` and returns the result.
+    
+    Initial value (when the last `v` value is not known) is `a`.
 
-#### `MONTH()`
+ * `FMAVG(v, n)`
+ 
+    Applies a *moving average* filter on the last `n` values of `v`. It returns the arithmetic mean of the last `n` values of `v` (including the current one).
+    
+    Maximum `n` value is left to the implementation.
 
-Takes no arguments and returns the current month (`1` to `12`).
+ * `FMEDIAN(v, n)`
+ 
+    Applies a *median* filter on the last `n` values of `v`. It returns the median value of the last `n` values of `v` (including the current one).
+    
+    Maximum `n` value is left to the implementation.
 
-#### `DAY()`
+#### Various
 
-Takes no arguments and returns the current day of the month (`1` to `31`).
+ * `HYST(v, t1, t2)`
 
-#### `DOW()`
+    Implements a hysteresis around value `v`; returned value is as follows:
 
-Takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
+     * if previously returned result was `false` and value `v` is below or equal to threshold `t1`, returns `false`; returns `true` otherwise
+     * if previously returned result was `true` and value `v` is above or equal to threshold `t2`, returns `true`; returns `false` otherwise
 
-#### `HOUR()`
+    Previously returned value is initially considered `0`.
 
-Takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
+ * `SEQUENCE(v1, d1, ...)`
 
-#### `MINUTE()`
+    Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, ... (in milliseconds). The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
 
-Takes no arguments and returns the current minute (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+    The reference moment should be the moment when the expression is assigned to the port.
 
-#### `SECOND()`
+    If the last delay is missing, it is considered `0`.
 
-Takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
-
-#### `MILLISECOND()`
-
-Takes no arguments and returns the current millisecond (`0` to `999`).
-
-#### `HMSINTERVAL(h1, m1, [s1], h2, m2, [s2])`
-
-Takes four or six arguments representing the hour, minute and an optional second that make up a start moment and the hour, minute and optional second that make up a stop moment, respectively. If `s1` and `s2` are omitted, they must be considered `0` and `59`, respectively. Returns `true` if current time is between the start and stop moments (inclusively) and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+    In a way, `SEQUENCE` is similar to the [`POST /ports/{id}/sequence`](#post-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
 
 ### Examples
 
