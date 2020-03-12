@@ -820,10 +820,10 @@ Functions in this category must only be implemented by devices with support for 
 
     Implements a hysteresis around value `v`; returned value is as follows:
 
-     * if previously returned result was `false` and value `v` is below or equal to threshold `t1`, returns `false`; returns `true` otherwise
-     * if previously returned result was `true` and value `v` is above or equal to threshold `t2`, returns `true`; returns `false` otherwise
+     * if previously returned result was `false`, returns `false` if value `v` is below or equal to threshold `t2`, or `true` otherwise
+     * if previously returned result was `true`, returns `true` if value `v` is above or equal to threshold `t1`, or `false` otherwise
 
-    Previously returned value is initially considered `0`.
+    Previously returned value is initially considered `false`.
 
  * `SEQUENCE(v1, d1, ...)`
 
