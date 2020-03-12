@@ -790,15 +790,19 @@ Functions in this category must only be implemented by devices with support for 
     
     Initial value (when the last `v` value is not known) is `a`.
 
- * `DERIV(v)`
+ * `DERIV(v, t)`
  
-    Computes the *discrete derivative* of `v`. It returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds) that has passed since the last `v` value evaluation.
+    Computes the *discrete derivative* of `v`. It returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation.
+    
+    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
     Initial value (when the last `v` value is not known) is `0`.
 
- * `INTEG(v, a)`
+ * `INTEG(v, a, t)`
 
-    Computes the *discrete integral* of `v`, using `a` as previous accumulator value. It multiplies the arithmetic mean of current `v` and last `v` by the amount of time (in seconds) that has passed since the last `v` value evaluation, adds it to `a` and returns the result.
+    Computes the *discrete integral* of `v`, using `a` as previous accumulator value. It multiplies the arithmetic mean of current `v` and last `v` by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation, adds it to `a` and returns the result.
+    
+    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
     Initial value (when the last `v` value is not known) is `a`.
 
