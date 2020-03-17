@@ -551,7 +551,7 @@ A function may have zero, one or more comma-separated arguments; regardless of t
 
 A value expression that belongs to an enabled port must be evaluated each time one of the ports that are part of the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
 
-Special care must be taken to prevent evaluation loops. In particular, if an expression directly references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. Implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+Special care must be taken to prevent evaluation loops. In particular, if an expression references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. Implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
