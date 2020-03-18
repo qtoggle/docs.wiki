@@ -808,21 +808,21 @@ Functions in this category must only be implemented by devices with support for 
     
     Initial value (when the last `v` value is not known) is `a`.
 
- * `FMAVG(v, n, [t])`
+ * `FMAVG(v, n, t)`
  
     Applies a *moving average* filter on the last `n` values of `v`. It returns the arithmetic mean of the most recent `n` values of `v`.
     
-    If optional `t` is specified, the function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds. Otherwise, the common expression evaluation rules apply.
+    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation.
+    Minimum `n` value is `1`, while maximum is left to the implementation. If less than `n` values are available, filtering is applied on all available values.
 
- * `FMEDIAN(v, n, [t])`
+ * `FMEDIAN(v, n, t)`
  
     Applies a *median* filter on the last `n` values of `v`. It returns the median value of the most recent `n` values of `v`.
     
-    If optional `t` is specified, the function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds. Otherwise, the common expression evaluation rules apply.
+    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation.
+    Minimum `n` value is `1`, while maximum is left to the implementation. If less than `n` values are available, filtering is applied on all available values.
 
 #### Various
 
