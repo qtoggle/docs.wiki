@@ -814,7 +814,11 @@ Functions in this category must only be implemented by devices with support for 
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation. If less than `n` values are available, filtering is applied on all available values.
+    Initial value is `0`.
+    
+    Minimum `n` value is `1`, while maximum is left to the implementation.
+    
+    If less than `n` values are available, filtering is applied on all available values.
 
  * `FMEDIAN(v, n, t)`
  
@@ -822,7 +826,11 @@ Functions in this category must only be implemented by devices with support for 
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation. If less than `n` values are available, filtering is applied on all available values.
+    Initial value is `0`.
+    
+    Minimum `n` value is `1`, while maximum is left to the implementation.
+    
+    If less than `n` values are available, filtering is applied on all available values.
 
 #### Various
 
