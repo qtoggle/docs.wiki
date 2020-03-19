@@ -555,9 +555,9 @@ Special care must be taken to prevent evaluation loops. In particular, if an exp
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
-A value expression that references one of the time-related functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must be evaluated each second.
+A value expression that references one of the real date/time functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must be evaluated once every second.
 
-A value expression that references a function depending on time in milliseconds (`DELAY`, `HELD`, `SEQUENCE`, `TIMEMS`) should be evaluated as often as possible.
+A value expression that references a function depending on time in milliseconds (e.g. `DELAY`) should be evaluated as often as possible.
 
 Some functions may have additional evaluation rules, indicated in their description.
 
