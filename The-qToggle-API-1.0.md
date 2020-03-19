@@ -814,8 +814,6 @@ Functions in this category must only be implemented by devices with support for 
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Initial value is `0`.
-    
     Minimum `n` value is `1`, while maximum is left to the implementation.
     
     If less than `n` values are available, filtering is applied on all available values.
@@ -825,8 +823,6 @@ Functions in this category must only be implemented by devices with support for 
     Applies a *median* filter on the last `n` values of `v`. It returns the median value of the most recent `n` values of `v`.
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
-    
-    Initial value is `0`.
     
     Minimum `n` value is `1`, while maximum is left to the implementation.
     
