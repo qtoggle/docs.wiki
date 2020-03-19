@@ -786,12 +786,6 @@ Functions in this category must only be implemented by devices with support for 
 
     Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
 
- * `ACC(v, a)`
- 
-    Accumulates changes in `v`, using `a` as previous accumulator value. Calculates the difference from current `v` and last evaluated value for `v`. Adds the difference to `a` and returns the value.
-    
-    Initial value (when the last `v` value is not known) is `a`.
-
  * `DERIV(v, t)`
  
     Computes the *discrete derivative* of `v`. It returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation.
@@ -829,6 +823,12 @@ Functions in this category must only be implemented by devices with support for 
     If less than `n` values are available, filtering is applied on all available values.
 
 #### Various
+
+ * `ACC(v, a)`
+ 
+    Accumulates changes in `v`, using `a` as previous accumulator value. Calculates the difference from current `v` and last evaluated value for `v`. Adds the difference to `a` and returns the value.
+    
+    Initial value (when the last `v` value is not known) is `a`.
 
  * `HYST(v, t1, t2)`
 
