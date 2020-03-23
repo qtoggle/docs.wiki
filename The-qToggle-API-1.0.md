@@ -324,7 +324,7 @@ This `string` attribute is modifiable.
 
 #### `ip_address`
 
-This attribute could be exposed by devices that allow manual IP configuration and represents the manual device IP address. An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
+This attribute could be exposed by devices that allow manual IP configuration and represents the manual device IP address. An empty string value indicates use of automatic IP configuration (DHCP). The format used is `X.X.X.X`.
 
 Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
@@ -338,7 +338,7 @@ This `string` attribute is not modifiable.
 
 #### `ip_mask`
 
-This attribute could be exposed by devices that allow manual IP configuration and represents the network mask. The value is a number between `1` and `31`, representing the mask length.
+This attribute could be exposed by devices that allow manual IP configuration and represents the network mask. The value is a number between `0` and `31`, representing the mask length. Value `0` indicates use of automatic IP configuration (DHCP).
 
 Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
@@ -352,7 +352,7 @@ This `number` attribute is not modifiable.
 
 #### `ip_gateway`
 
-This attribute could be exposed by devices that allow manual IP configuration and represents the network gateway (default route). An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
+This attribute could be exposed by devices that allow manual IP configuration and represents the network gateway (default route). An empty string value indicates use of automatic IP configuration (DHCP). The format used is `X.X.X.X`.
 
 Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
@@ -366,7 +366,7 @@ This `string` attribute is not modifiable.
 
 #### `ip_dns`
 
-This attribute could be exposed by devices that allow manual IP configuration and represents the DNS server. An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
+This attribute could be exposed by devices that allow manual IP configuration and represents the DNS server. An empty string value indicates use of automatic IP configuration (DHCP). The format used is `X.X.X.X`.
 
 Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
