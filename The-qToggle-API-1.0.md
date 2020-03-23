@@ -181,13 +181,13 @@ Attributes, whether they belong to ports or devices, may be either *standard* or
 
 While the definitions of standard attributes are implicit (as defined by this document), a definition should be provided for each of the additional attributes. Attributes with no implicit or explicit definition should be ignored by the consumer.
 
-The list of standard attributes can be extended, however, by other documents that are known to both the device and the consumer.
+Devices may override (parts of the) the definition of a standard attribute by explicitly supplying a definition for it.
 
 Each device must expose a set of standard [Common Device Attributes](#common-device-attributes), just as well as all ports must expose a set of standard [Common Port Attributes](#common-port-attributes).
 
 Devices may expose standard [Optional Device Attributes](#optional-device-attributes) and ports may expose standard [Optional Port Attributes](#optional-port-attributes). Optional attributes, if exposed, must have the definition and the meaning imposed by this document. Some of the optional attributes must be exposed by certain ports in certain circumstances, as noted by their description.
 
-The list of attributes exposed by a port or a device is not fixed - it may change during the functioning of the device, meaning that new attributes may appear and existing attributes may be removed. The same applies to their definitions, unless they are standard.
+The list of attributes exposed by a port or a device is not fixed - it may change during the functioning of the device, meaning that new attributes may appear and existing attributes may be removed. The same applies to their definitions.
 
 An attribute has the following fields:
 
