@@ -322,33 +322,91 @@ The local time zone is expressed as a IANA *tzdata* string in the following form
 
 This `string` attribute is modifiable.
 
-#### `network_ip`
+#### `ip_address`
 
-This attribute could be exposed by devices that allow IP configuration.
+This attribute could be exposed by devices that allow manual IP configuration and represents the manual device IP address. An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
 
-The format used must be `i1.i2.i3.i4/m:g1.g2.g3.g4:d1.d2.d3.d4`, where `i1.i2.i3.i4` represents the IP address, `m` is the netmask in CIDR notation, `g1.g2.g3.g4` represents the default gateway and `d1.d2.d3.d4` represents the DNS server. An empty string value indicates the use of DHCP for IP configuration.
-
-Upon changing this attribute, the device should reestablish the network connection using the new parameters. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
 This `string` attribute is modifiable.
 
-#### `network_wifi`
+#### `ip_address_current`
 
-This attribute could be exposed by WiFi connected devices and represents the WiFi network configuration.
+This attribute represents the current device IP address. The format used is `X.X.X.X`.
 
-The format used must be `SSID:PSK:BSSID`, where:
+This `string` attribute is not modifiable.
 
- * `SSID` represents the network name; an empty string represents a hidden network; length is between `0` and `32` characters
- * `PSK` is the preshared key; an empty string represents an open network; length is between `0` and `64`
- * `BSSID` represents a specific BSSID to connect to, in the following format: `XXXXXXXXXXXX`; an empty string indicates no particular BSSID to connect to
- 
-Trailing colons are optional; for example, for an open network with no BSSID specified, `SSID` could be used instead of `SSID::`. If a colon character is part of any of the above fields, it must be escaped with a backslash (i.e. `\:`). If a backslash character is part of any of the above fields, it must be escaped itself by another backslash (i.e. `\\`).
- 
-An empty string value may disable the WiFi connection.
+#### `ip_mask`
 
-Upon changing this attribute, the device should reestablish the network connection using the new parameters. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+This attribute could be exposed by devices that allow manual IP configuration and represents the network mask. The value is a number between `1` and `31`, representing the mask length.
+
+Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+
+This `number` attribute is modifiable.
+
+#### `ip_mask_current`
+
+This attribute represents the current network mask length. It's a number between `1` and `31`.
+
+This `number` attribute is not modifiable.
+
+#### `ip_gateway`
+
+This attribute could be exposed by devices that allow manual IP configuration and represents the network gateway (default route). An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
+
+Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
 This `string` attribute is modifiable.
+
+#### `ip_gateway_current`
+
+This attribute represents the current network gateway (default route). The format used is `X.X.X.X`.
+
+This `string` attribute is not modifiable.
+
+#### `ip_dns`
+
+This attribute could be exposed by devices that allow manual IP configuration and represents the DNS server. An empty string value indicates using automatic IP configuration (DHCP). The format used is `X.X.X.X`.
+
+Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+
+This `string` attribute is modifiable.
+
+#### `ip_dns_current`
+
+This attribute represents the current DNS server. The format used is `X.X.X.X`.
+
+This `string` attribute is not modifiable.
+
+#### `wifi_ssid`
+
+This attribute could be exposed by Wi-Fi-enabled devices and represents the Wi-Fi network name. An empty string value disables the Wi-Fi connection.
+
+This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
+ 
+Upon changing this attribute, the device should connect to the new network. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+
+#### `wifi_key`
+
+This attribute could be exposed by Wi-Fi-enabled devices and represents the Wi-Fi network key (password). An empty string value indicates an open Wi-Fi network.
+
+This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
+ 
+Upon changing this attribute, the device should reconnect to the network using the new key. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+
+#### `wifi_bssid`
+
+This attribute could be exposed by Wi-Fi-enabled devices and represents a specific Wi-Fi BSSID. When a specific BSSID is set, the device must connect to the access point with that BSSID. The format of this attribute's value is `XX:XX:XX:XX:XX:XX`.
+
+This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
+ 
+Upon changing this attribute, the device should connect to the access point having the specified BSSID. The consumer may assume that the `reconnect` field of this attribute is always `true`.
+
+#### `wifi_bssid_current`
+
+This attribute could be exposed by Wi-Fi-enabled devices and represents the BSSID of the access point to which the device is currently connected. The format used is `XX:XX:XX:XX:XX:XX`.
+
+This `string` attribute is not modifiable.
 
 #### `battery_level`
 
@@ -407,14 +465,6 @@ This attribute is the type of the port, as described in [Port Types](#port-types
 
 This `string` attribute is not modifiable.
 
-#### `unit`
-
-This attribute represents the unit of measurement of the port (e.g. `"degrees"`).
-
-Units can be displayed next to port values in user interfaces.
-
-This `string` attribute is modifiable. The maximum length of this attribute's value is `16`.
-
 #### `writable`
 
 This attribute tells whether the port can be written to or not.
@@ -432,6 +482,14 @@ A disabled port cannot be read from or written to.
 This `boolean` attribute is modifiable.
 
 ### Optional Port Attributes
+
+#### `unit`
+
+This attribute represents the unit of measurement of the port (e.g. `"degrees"`). Units can be displayed next to port values in user interfaces.
+
+It must be exposed by all ports of type `number`.
+
+This `string` attribute is modifiable. The maximum length of this attribute's value is `16`.
 
 #### `tag`
 
