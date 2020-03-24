@@ -336,7 +336,7 @@ This attribute represents the current device IP address. The format used is `X.X
 
 This `string` attribute is not modifiable.
 
-#### `ip_mask`
+#### `ip_netmask`
 
 This attribute could be exposed by devices that allow manual IP configuration and represents the network mask. The value is a number between `0` and `31`, representing the mask length. Value `0` indicates use of automatic IP configuration (DHCP).
 
@@ -344,9 +344,9 @@ Upon changing this attribute, the device should reestablish the network connecti
 
 This `number` attribute is modifiable.
 
-#### `ip_mask_current`
+#### `ip_netmask_current`
 
-This attribute represents the current network mask length. It's a number between `1` and `31`.
+This attribute represents the current network mask length. It's a number between `0` and `31`.
 
 This `number` attribute is not modifiable.
 
