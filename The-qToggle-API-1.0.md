@@ -334,6 +334,8 @@ This `string` attribute is modifiable.
 
 This attribute represents the current device IP address. The format used is `X.X.X.X`.
 
+If there's no current IP connection, the value of this attribute is an empty string.
+
 This `string` attribute is not modifiable.
 
 #### `ip_netmask`
@@ -347,6 +349,8 @@ This `number` attribute is modifiable.
 #### `ip_netmask_current`
 
 This attribute represents the current network mask length. It's a number between `0` and `31`.
+
+If there's no current IP connection, the value of this attribute is an empty string.
 
 This `number` attribute is not modifiable.
 
@@ -362,6 +366,8 @@ This `string` attribute is modifiable.
 
 This attribute represents the current network gateway (default route). The format used is `X.X.X.X`.
 
+If there's no current IP connection, the value of this attribute is an empty string.
+
 This `string` attribute is not modifiable.
 
 #### `ip_dns`
@@ -375,6 +381,8 @@ This `string` attribute is modifiable.
 #### `ip_dns_current`
 
 This attribute represents the current DNS server. The format used is `X.X.X.X`.
+
+If there's no current IP connection, the value of this attribute is an empty string.
 
 This `string` attribute is not modifiable.
 
@@ -405,6 +413,8 @@ Upon changing this attribute, the device should connect to the access point havi
 #### `wifi_bssid_current`
 
 This attribute could be exposed by Wi-Fi-enabled devices and represents the BSSID of the access point to which the device is currently connected. The format used is `XX:XX:XX:XX:XX:XX`.
+
+If there's no current Wi-Fi connection, the value of this attribute is an empty string.
 
 This `string` attribute is not modifiable.
 
