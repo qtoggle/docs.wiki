@@ -418,6 +418,14 @@ If there's no current Wi-Fi connection, the value of this attribute is an empty 
 
 This `string` attribute is not modifiable.
 
+#### `wifi_signal_strength`
+
+This attribute could be exposed by Wi-Fi-enabled devices and represents an indication of the current Wi-Fi signal strength.
+
+Values range from `0` (weak) to `3` (excellent).
+
+This `number` attribute is not modifiable.
+
 #### `battery_level`
 
 This attribute could be exposed by battery-powered devices to indicate the battery state of charge.
