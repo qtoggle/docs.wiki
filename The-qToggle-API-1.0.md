@@ -87,7 +87,7 @@
     - [Port Values](#port-values)
       - [`GET /ports/{id}/value`](#get-portsidvalue)
       - [`PATCH /ports/{id}/value`](#patch-portsidvalue)
-      - [`POST /ports/{id}/sequence`](#post-portsidsequence)
+      - [`PATCH /ports/{id}/sequence`](#patch-portsidsequence)
     - [Notifications](#notifications-1)
       - [`GET /webhooks`](#get-webhooks)
       - [`PATCH /webhooks`](#patch-webhooks)
@@ -155,7 +155,7 @@ The device should always keep the last known value for each port. Whenever the v
 
  * native/hardware (e.g. interrupts or hardware register changes)
  * API calls to [`PATCH /ports/{id}/value`](#patch-portsidvalue)
- * sequences, as a result to [`POST /ports/{id}/sequence`](#post-portsidsequence) API calls
+ * sequences, as a result to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API calls
  * value expression evaluation, for ports configured with [Expressions](#expressions)
 
 The device should be prepared to handle port values that are unavailable; that is, there are cases when no value is known for a certain port and it doesn't make sense to provide a default value.
@@ -605,7 +605,7 @@ A writable port can either be supplied explicit values or it can be configured t
 
 In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before actually being written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions should be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
 
-A port cannot have an expression and a sequence at the same time. If the port is executing a sequence when a request to change the `expression` attribute is received, the sequence must be cancelled. Using [`PATCH /ports/{id}/value`](#patch-portsidvalue) on a port configured to use an expression should have its normal behavior; the value will however be overwritten by the next expression evaluation. A call to [`POST /ports/{id}/sequence`](#post-portsidsequence) on an expression-enabled port must be rejected. Transform expressions do not interfere with any of these API calls.
+A port cannot have an expression and a sequence at the same time. If the port is executing a sequence when a request to change the `expression` attribute is received, the sequence must be cancelled. Using [`PATCH /ports/{id}/value`](#patch-portsidvalue) on a port configured to use an expression should have its normal behavior; the value will however be overwritten by the next expression evaluation. A call to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) on an expression-enabled port must be rejected. Transform expressions do not interfere with any of these API calls.
 
 Expressions depending on inexistent or disabled ports must simply be ignored. They should not be removed from the port, nor should they affect the value of the port in any way.
 
@@ -923,7 +923,7 @@ Functions in this category must only be implemented by devices with support for 
 
     If the last delay is missing, it is considered `0`.
 
-    In a way, `SEQUENCE` is similar to the [`POST /ports/{id}/sequence`](#post-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
+    In a way, `SEQUENCE` is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
 
 ### Examples
 
@@ -2297,7 +2297,7 @@ Device's response:
     Connection: close
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
-#### `POST /ports/{id}/sequence`
+#### `PATCH /ports/{id}/sequence`
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"sequences"` value in the `flags` device attribute.
 
@@ -2347,7 +2347,7 @@ A sequence can explicitly be cancelled by setting an expression, by disabling th
 
 Consumer's request:
 
-    POST /ports/gpio0/sequence HTTP/1.1
+    PATCH /ports/gpio0/sequence HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
