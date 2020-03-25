@@ -104,7 +104,7 @@ The **qToggle** API is an intuitive HTTP API that enables remote controlling of 
 
 qToggle provides a simple language for the *Internet of Things* by employing the common *JSON* data format. Turning on a light bulb should be as easy as *PATCH*-ing a URL, while reading the temperature from a sensor requires no more than a *GET* request.
 
-The idea behind qToggle is to control programmable boards having a TCP/IP stack via simple HTTP requests. Boards can be, for example, single-board computers or TCP/IP-enabled microcontrollers.
+The idea behind qToggle is to control programmable systems having a TCP/IP stack via simple HTTP requests. These systems can be, for example, single-board computers or TCP/IP-enabled microcontrollers.
 
 API functions are grouped into the following categories:
 
@@ -271,12 +271,13 @@ This attribute contains the device flags, which indicate the availability of var
 
 The following flags are defined:
 
+ * `"expressions"` indicates whether the optional [Expressions](#expressions) are supported or not.
  * `"firmware"` indicates whether the optional firmware update is supported or not.
  * `"listen"` indicates whether the optional [Listening](#listening) mechanism is supported or not.
  * `"reverse"` indicates whether the optional [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) is supported or not.
+ * `"sequences"` indicates whether the optional value sequences are supported or not.
  * `"ssl"` indicates whether the optional [HTTPS](#https) scheme is supported or not.
  * `"webhooks"` indicates whether the optional [Webhooks](#webhooks) are supported or not.
- * `"sequences"` indicates whether the optional value sequences are supported or not.
  
 Aside from these defined flags, the device may expose other flags.
 
@@ -601,7 +602,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 ## Expressions
 
-A writable port can either be supplied explicit values or it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *constants* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty expression has the effect of disabling value expressions for that port.
+Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *constants* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty expression has the effect of disabling value expressions for that port.
 
 In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before actually being written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions should be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
 
@@ -924,6 +925,8 @@ Functions in this category must only be implemented by devices with support for 
     If the last delay is missing, it is considered `0`.
 
     In a way, `SEQUENCE` is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
+    
+    This function must be implemented only by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
 
 ### Examples
 
