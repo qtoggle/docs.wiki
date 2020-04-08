@@ -355,7 +355,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 3028
+    Content-Length: n
 
     [
         {
@@ -504,7 +504,7 @@ Client's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 143
+    Content-Length: n
 
     {
         "scheme": "http",
@@ -523,7 +523,7 @@ Device's response:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
-    Content-Length: 1283
+    Content-Length: n
 
     {
         "name": "kitchen_device",
@@ -613,7 +613,7 @@ Client's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 56
+    Content-Length: n
 
     {
         "enabled": true
@@ -704,7 +704,7 @@ Client's request:
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
     Content-Type: application/json; charset=utf-8
-    Content-Length: 98
+    Content-Length: n
 
     {
         "type": "value-change",
