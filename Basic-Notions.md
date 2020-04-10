@@ -11,7 +11,7 @@
     * [Access Levels](#access-levels)
     * [Automation](#automation)
     * [Notifications](#notifications)
-    * [Firmware Updates)(#firmware-updates)
+    * [Firmware Updates](#firmware-updates)
     * [Reverse API Calls](#reverse-api-calls)
  * [API Usage Examples](#api-usage-examples)
     * [Playground Setup](#playground-setup)
@@ -131,6 +131,8 @@ For more details, see the [Reverse API Calls Mechanism](https://github.com/qtogg
 
 
 ## API Usage Examples
+
+This section will show some common usages of the qToggle API. For a complete documentation on API calls, see [API Functions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#api-functions)
 
 ### Playground Setup
 
