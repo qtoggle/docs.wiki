@@ -1,4 +1,26 @@
 
+ * [Terminology](#terminology)
+    * [Devices](#devices)
+    * [Consumers](#consumers)
+    * [Hubs](#hubs)
+    * [Ports](#ports)
+    * [Attributes](#attributes)
+ * [The Power Of qToggle](#the-power-of-qtoggle)
+    * [Self-Descriptive Devices](#self-descriptive-devices)
+    * [Hierarchical (Tree) Topologies](#hierarchical-tree-topologies)
+    * [Access Levels](#access-levels)
+    * [Automation](#automation)
+    * [Notifications](#notifications)
+    * [Firmware Updates)(#firmware-updates)
+    * [Reverse API Calls](#reverse-api-calls)
+ * [API Usage Examples](#api-usage-examples)
+    * [Playground Setup](#playground-setup)
+    * [API Requests In Browser](#api-requests-in-browser)
+    * [API Requests With cURL](#api-requests-with-curl)
+
+---
+
+
 ## Introduction
 
 **qToggle** is a way of interconnecting sensors, actuators and other data sources. qToggle works by leveraging the power of a flexible [API](https://github.com/qtoggle/docs/wiki/API-Specifications), which lays the groundwork of a simple, common communication scheme.
@@ -18,7 +40,7 @@ While devices act as API servers, being capable of responding to requests, *cons
 
 Consumers can be represented by complex user interfaces that allow managing a qToggle server or can be simple scripts that do small automation jobs.
 
-[[/images/device-consumer.svg|Device-Consumer]]
+<p align="center">[[/images/device-consumer.svg|Device-Consumer]]</p>
 
 ### Hubs
 
@@ -28,7 +50,7 @@ Hubs act as consumers when talking to other devices, but they also expose an API
 
 For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.0) API specifications.
 
-[[/images/master-slave.svg|Master-Slave]]
+<p align="center">[[/images/master-slave.svg|Master-Slave]]</p>
 
 ### Ports
 
@@ -65,7 +87,7 @@ Each port, in its turn, will autodescribe itself, indicating its identifier, typ
 
 Combining master-slave relationships between simple devices and hubs in a network, one could obtain a complex *tree topology* that makes it easy to manage a large number of devices. Consumers could operate at any level in the hierarchy, thus limiting the access inside the network to any desired subtree.
 
-[[/images/hierarchical-topology.svg|Hierarchical-Topology]]
+<p align="center">[[/images/hierarchical-topology.svg|Hierarchical-Topology]]</p>
 
 For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.0) API specifications.
 
@@ -86,7 +108,7 @@ Expressions can be set at device level or at hub level. Expressions on a device 
 
 For more details, see the [Expressions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expressions) section of the API specifications.
 
-### Real-time Notifications
+### Notifications
 
 If consumers need to be notified about *events* that take place on the device (such as port value changes), qToggle offers three notification methods:
  * *listening* for events using long HTTP requests (also known as *long polling*)
@@ -124,7 +146,7 @@ This will run qToggleServer in foreground, with a default configuration and ephe
 
 If you point your browser to `http://localhost:8888/api/device`, you should see the following JSON content (pretty formatted by a browser extension):
 
-[[/images/browser-api-get-device.png|Broswer-API-GET-Device]]
+<p align="center">[[/images/browser-api-get-device.png|Broswer-API-GET-Device]]</p>
 
 Visiting `http://localhost:8888/api/ports` will show an empty list `[]`, indicating there are no ports exposed by your qToggle device.
 
