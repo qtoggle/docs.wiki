@@ -437,6 +437,8 @@ This `number` attribute is not modifiable.
 
 This attribute could be exposed by devices to indicate their total, average CPU usage.
 
+The device should avoid triggering a [`device-update`](#device-update) event whenever this attribute changes, to prevent generating a large number of events. Instead, the consumer should use polling to sample it as often as required.
+
 The usage is expressed as percent, from `0` to `100`.
 
 This `number` attribute is not modifiable.
