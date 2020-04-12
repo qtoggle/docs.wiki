@@ -427,11 +427,41 @@ Values range from `0` (weak) to `3` (excellent). Value `-1` could be used if the
 
 This `number` attribute is not modifiable.
 
+#### `temperature`
+
+This attribute could be exposed by devices to indicate their (core) temperature, in degrees celsius.
+
+This `number` attribute is not modifiable.
+
+#### `cpu_usage`
+
+This attribute could be exposed by devices to indicate their total, average CPU usage.
+
+The usage is expressed as percent, from `0` to `100`.
+
+This `number` attribute is not modifiable.
+
+#### `mem_usage`
+
+This attribute could be exposed by devices to indicate the percentage of RAM used.
+
+The usage is expressed as percent, from `0` to `100`.
+
+This `number` attribute is not modifiable.
+
+#### `storage_usage`
+
+This attribute could be exposed by devices to indicate the used percent of their storage flash or disk.
+
+The usage is expressed as percent, from `0` to `100`.
+
+This `number` attribute is not modifiable.
+
 #### `battery_level`
 
 This attribute could be exposed by battery-powered devices to indicate the battery state of charge.
 
-The charge level is expressed as a percent, from `0` to `100`.
+The charge level is expressed as percent, from `0` to `100`.
 
 This `number` attribute is not modifiable.
 
