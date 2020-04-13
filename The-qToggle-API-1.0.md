@@ -309,11 +309,11 @@ This `number` attribute is not modifiable.
 
 #### `date`
 
-This attribute should be exposed by devices that support real date/time to allow reading and setting the system date. The device should not trigger a [`device-update`](#device-update) event whenever this attribute changes, to avoid generating such an event each second.
+This attribute should be exposed by devices that support real date/time to allow reading (and optionally setting) the system date. The device should not trigger a [`device-update`](#device-update) event whenever this attribute changes, to avoid generating such an event each second.
 
-The system date is expressed as UTC, in the following format: `YYYY-MM-DDThh:mm:ssZ`.
+The system date is expressed as seconds since Epoch.
 
-This `string` attribute is modifiable.
+This `number` attribute is modifiable.
 
 #### `timezone`
 
