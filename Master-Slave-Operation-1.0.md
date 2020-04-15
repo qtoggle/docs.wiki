@@ -478,6 +478,8 @@ This API function requires `admin` access level.
         "listen_enabled": boolean
     }
 
+Fields `poll_interval` and `listen_enabled` are optional. If not supplied, the master must check the slave device `flags` attribute and, if slave device indicates listening support, the master must enable the listening mechanism; otherwise, it should enable polling with a default interval of choice.
+
 For more details on the meaning of each field, see [Parameters](#parameters).
 
 **Response** has the same body as one of the list elements in the response of the [`GET /devices`](#get-devices) API function call, representing the attributes of the newly added device.
