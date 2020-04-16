@@ -20,7 +20,7 @@
     - [Expression Evaluation](#expression-evaluation)
     - [Expression Validation](#expression-validation)
     - [Data Types](#data-types)
-    - [Constants](#constants)
+    - [Literal Values](#literal-values)
     - [Functions](#functions)
     - [Examples](#examples)
   - [Messages](#messages)
@@ -634,7 +634,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 ## Expressions
 
-Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *constants* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty expression has the effect of disabling value expressions for that port.
+Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *literal values* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty expression has the effect of disabling value expressions for that port.
 
 In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before actually being written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions should be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
 
@@ -650,9 +650,9 @@ All three attributes use the same expression syntax. The maximum length of an ex
 
     expr = const|$|$id|func(expr, ...)
 
-Simply put, an expression normally consists of functions whose arguments can be either constants, port values or other functions. Expressions can also be simple constants or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while constants and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
+Simply put, an expression normally consists of functions whose arguments can be either literal values, port values or other functions. Expressions can also be simple literal values or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while literal values and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
 
-Expressions are *case sensitive*. Any number of white space characters can be present anywhere around constants, function names or port names. 
+Expressions are *case sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names. 
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
@@ -688,17 +688,17 @@ The following expressions are considered invalid and must not be associated to a
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid field: expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
-#### Unknown Constant
+#### Invalid Literal Value
 
-This reason should be used when a given constant is not recognized. Field `details` has the following format:
+This reason should be used when a given literal value is not a valid number or boolean. Field `details` has the following format:
 
     "details": {
-        "reason": "unknown-constant",
-        "name": "<constant-name>",
+        "reason": "invalid-literal-value",
+        "value": "<value>",
         "pos": <position>
     }
 
-The position is the start position of the unknown constant name. First character in expression has position is `1`.
+The position is the start position of the literal value. First character in expression has position is `1`.
 
 #### Unknown Function
 
@@ -726,7 +726,7 @@ The position is the start position of the function name. First character in expr
 
 #### Unbalanced Parentheses
 
-This reason should be used when not every opening parethesis has a corresponding closing one. Field `details` has the following format:
+This reason should be used when a closing parenthesis that has no opening pair is encountered. Field `details` has the following format:
 
     "details": {
         "reason": "unbalanced-parentheses",
@@ -735,6 +735,14 @@ This reason should be used when not every opening parethesis has a corresponding
 
 The position indicates the place where the unbalanced parenthesis was found. First character in expression has position is `1`.
 
+#### Unexpected End
+
+This reason should be used when expression parsing ended but not all parentheses were closed. Field `details` has the following format:
+
+    "details": {
+        "reason": "unexpected-end"
+    }
+
 #### Circular Dependency
 
 This reason should be used when a loop is detected in the dependency graph of the expressions. Field `details` has the following format:
@@ -742,6 +750,18 @@ This reason should be used when a loop is detected in the dependency graph of th
     "details": {
         "reason": "circular-dependency"
     }
+
+#### External Dependency
+
+This reason should be used for read and write transform expressions when a dependency on a port other than the port itself is detected. Field `details` has the following format:
+
+    "details": {
+        "reason": "external-dependency",
+        "id": "<port-id>",
+        "pos": <position>
+    }
+
+The position indicates the dollar sign of the referenced port id. First character in expression has position is `1`.
 
 #### Unexpected Character
 
@@ -758,9 +778,11 @@ The position indicates the place where the unexpected character was found. First
 
 When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
 
-### Constants
+### Literal Values
 
-Constants may be either literal numbers or predefined constant names. Literal numbers are expressed in base `10` and can optionally be preceded by a `-` minus sign. The decimal separator is the `.` dot character. The following constant names are defined:
+Literal numbers are expressed in base `10` and can optionally be preceded by a `-` minus sign. The decimal separator is the `.` dot character.
+
+For literal boolean values, the following names are defined:
 
  * `false` is the logical false value
  * `true` is the logical true value
