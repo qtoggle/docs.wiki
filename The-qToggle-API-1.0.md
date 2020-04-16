@@ -686,7 +686,73 @@ The following expressions are considered invalid and must not be associated to a
  * expressions that create circular dependencies
  * transform expressions depending on any other ports than the one the expression is applied to 
 
-A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid field: expression"`, just like any other invalid attribute value.
+A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid field: expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
+
+#### Unknown Constant
+
+This reason should be used when a given constant is not recognized. Field `details` has the following format:
+
+    "details": {
+        "reason": "unknown-constant",
+        "name": "<constant-name>",
+        "pos": <position>
+    }
+
+The position is the start position of the unknown constant name. First character in expression has position is `1`.
+
+#### Unknown Function
+
+This reason should be used when a given function is not recognized. Field `details` has the following format:
+
+    "details": {
+        "reason": "unknown-function",
+        "name": "<function-name>",
+        "pos": <position>
+    }
+
+The position is the start position of the unknown function name. First character in expression has position is `1`.
+
+#### Invalid Number Of Arguments
+
+This reason should be used when a given function is called with the wrong number of arguments. Field `details` has the following format:
+
+    "details": {
+        "reason": "invalid-number-of-arguments",
+        "name": "<function-name>",
+        "pos": <position>
+    }
+
+The position is the start position of the function name. First character in expression has position is `1`.
+
+#### Unbalanced Parentheses
+
+This reason should be used when not every opening parethesis has a corresponding closing one. Field `details` has the following format:
+
+    "details": {
+        "reason": "unbalanced-parentheses",
+        "pos": <position>
+    }
+
+The position indicates the place where the unbalanced parenthesis was found. First character in expression has position is `1`.
+
+#### Circular Dependency
+
+This reason should be used when a loop is detected in the dependency graph of the expressions. Field `details` has the following format:
+
+    "details": {
+        "reason": "circular-dependency"
+    }
+
+#### Unexpected Character
+
+This reason should be used when an unexpected character is encountered in the expression. Field `details` has the following format:
+
+    "details": {
+        "reason": "unexpected-character",
+        "pos": <position>
+    }
+    
+The position indicates the place where the unexpected character was found. First character in expression has position is `1`.
 
 ### Data Types
 
@@ -1046,7 +1112,7 @@ A trailing slash in the request's path is optional and the request must not be a
 
 When the request has been successfully processed, `200 OK` is returned and the response body contains the data described by each API function's documentation.
 
-The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a server-side error. In case of an error, in addition to the status code, the response will contain a message that comes in an `error` field, in the body.
+The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a server-side error. In case of an error, in addition to the status code, the response will contain an error message code that comes in the `error` field, in the body. The response body may contain other fields offering additional information, depending on the API call.
 
 The following status codes are common for all API functions:
  * `200 OK`
