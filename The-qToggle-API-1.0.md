@@ -688,25 +688,13 @@ The following expressions are considered invalid and must not be associated to a
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid field: expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
-#### Invalid Literal Value
-
-This reason should be used when a given literal value is not a valid number or boolean. Field `details` has the following format:
-
-    "details": {
-        "reason": "invalid-literal-value",
-        "value": "<value>",
-        "pos": <position>
-    }
-
-The position is the start position of the literal value. First character in expression has position is `1`.
-
 #### Unknown Function
 
 This reason should be used when a given function is not recognized. Field `details` has the following format:
 
     "details": {
         "reason": "unknown-function",
-        "name": "<function-name>",
+        "token": "<function-name>",
         "pos": <position>
     }
 
@@ -718,7 +706,7 @@ This reason should be used when a given function is called with the wrong number
 
     "details": {
         "reason": "invalid-number-of-arguments",
-        "name": "<function-name>",
+        "token": "<function-name>",
         "pos": <position>
     }
 
@@ -757,7 +745,7 @@ This reason should be used for read and write transform expressions when a depen
 
     "details": {
         "reason": "external-dependency",
-        "id": "<port-id>",
+        "token": "<port-id>",
         "pos": <position>
     }
 
@@ -769,10 +757,19 @@ This reason should be used when an unexpected character is encountered in the ex
 
     "details": {
         "reason": "unexpected-character",
+        "token": "<character>",
         "pos": <position>
     }
     
 The position indicates the place where the unexpected character was found. First character in expression has position is `1`.
+
+#### Too Long
+
+This reason should be used when the given expression length exceeds maximum supported length. Field `details` has the following format:
+
+    "details": {
+        "reason": "too-long"
+    }
 
 ### Data Types
 
