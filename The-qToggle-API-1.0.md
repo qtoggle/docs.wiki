@@ -1165,7 +1165,7 @@ The following status codes are common for all API functions:
 
  * `500 Internal Server Error`
 
-    This status indicates an unexpected device-side error. The additional `message` field may provide details on the error.
+    This status indicates an unexpected device-side error. Error code must be set to `"unexpected-error"`. The additional `message` field may provide details on the error.
 
  * `503 Service Unavailable`
 
