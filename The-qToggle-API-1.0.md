@@ -2455,7 +2455,7 @@ A sequence can explicitly be cancelled by setting an expression, by disabling th
  * `400 Bad Request` - `error` field values:
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"port-with-expression"` - this port currently has an expression
-    * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"values"` - the `values` field is not a list or one of the values supplied is invalid (see [Value Validation](#value-validation))
         * `"delays"` - the `delays` field is not a list, one of the delays supplied is invalid or the list lengths don't match
         * `"repeat"` - the `repeat` field is not an integer number in the range `0` - `65535`
@@ -2582,7 +2582,7 @@ For the rest of the fields, see [Webhooks](#webhooks).
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"scheme"` - the given scheme is not supported
         * `"events"` - the `events` field is not a list or contains an unknown event type
 
@@ -2654,7 +2654,7 @@ The response body may contain [JSON References](#json-references).
 
  * `200 OK` - the API call was successful
  * `400 Bad Request` - `error` field values:
-     * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
          * `"session_id"` - `session_id` is not an alpha-numeric and dash string of at most `32` characters
          * `"timeout"` - `timeout` is not an integer between `1` and `3600`
 
@@ -2779,7 +2779,7 @@ For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-rever
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-     * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"scheme"` - the given scheme is not supported
 
 **Example**:
