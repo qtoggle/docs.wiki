@@ -493,7 +493,7 @@ The response body may contain JSON References.
     * `"duplicate-device"` - a device with this name or these parameters already exists
     * `"forbidden"` - authentication/authorization problems
     * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
-    * `"listening-and-polling""` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
+    * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
 
