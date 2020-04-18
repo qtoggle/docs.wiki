@@ -59,18 +59,18 @@ When the master calls API functions on a slave, the following status codes must 
  * `502 Bad Gateway`
  
     This status is used to indicate an invalid response from the slave device. The following values are defined for the `error` field:
-     * `invalid device` - the device doesn't (properly) implement the qToggle protocol
-     * `connection refused` - connection refused on specified port
-     * `unreachable` - the host/network is unreachable or any other network-related error
-     * `other error: <error>` - any other unexpected error
+     * `"invalid-device"` - the device doesn't (properly) implement the qToggle protocol
+     * `"connection-refused"` - connection refused on specified port
+     * `"unreachable"` - the host/network is unreachable or any other network-related error
+     * `"other-error"` - any other unexpected error; additional `message` field may provide more details
 
  * `503 Service Unavailable`
  
-    This status is used to indicate that the device is currently offline. The `error` field value must be `device offline` (see [Offline Devices](#offline-devices)).
+    This status is used to indicate that the device is currently offline. The `error` field value must be `"device-offline"` (see [Offline Devices](#offline-devices)).
  
  * `504 Gateway Timeout`
 
-    This status is used to indicate a timeout when communicating with the slave device. The `error` field value must be `device timeout`. The timeout used when waiting for the slave device's response is up to the implementation.
+    This status is used to indicate a timeout when communicating with the slave device. The `error` field value must be `"device-timeout"`. The timeout used when waiting for the slave device's response is up to the implementation.
 
 ### API Call Forwarding
 
@@ -78,7 +78,7 @@ All API requests made to master at locations starting with `/devices/{name}/forw
 
 For offline devices, requests to `/devices/{name}/forward/device`, `/devices/{name}/forward/webhooks` and `/devices/{name}/forward/reverse` must be intercepted by the master. In these cases, when receiving `GET` requests to these paths, the master must use cached values to provide a response to the client, if all cached field values are available. Upon receiving a `PATCH` request to these paths, the master must update the cached values accordingly and mark the changes for [Offline Devices Provisioning](#offline-devices-provisioning).
 
-Requests to unknown (unregistered) slave devices must be responded with a `404 Not Found` and an `error` field set to `no such device`.
+Requests to unknown (unregistered) slave devices must be responded with a `404 Not Found` and an `error` field set to `"no-such-device"`.
 
 ### Slave Ports
 
@@ -154,7 +154,7 @@ Transform expressions are transparent to the master-slave mechanism.
 
 The sequences must be forwarded and executed directly on the slave device. There is no way for the master to know about the state of the sequences running on its slaves, therefore the slave ports should be treated all the time by the master as executing no current sequence.
 
-If however the port in question has a master expression, the request must be rejected with `400 Bad Request` and an error field set to `"port with expression"`.
+If however the port in question has a master expression, the request must be rejected with `400 Bad Request` and an error field set to `"port-with-expression"`.
 
 ### Slave Events
 
@@ -198,7 +198,7 @@ At the end of the [Offline Devices Provisioning](#offline-devices-provisioning) 
 
 A slave device can be explicitly disabled and reenabled afterwards using the [`PATCH /devices/{name}`](#patch-devicesname) API function. The `enabled` parameter of a slave device indicates whether the slave device is active on the master or not.
 
-The internal mechanisms of the master should treat inactive slaves just as if they weren't present at all. No requests should be forwarded to disabled slaves; instead, the request should be responded with `404 Not Found` and an error field set to `"no such device"`. When it comes to ports, enabling and disabling a slave device should have the same effect as adding and removing it.
+The internal mechanisms of the master should treat inactive slaves just as if they weren't present at all. No requests should be forwarded to disabled slaves; instead, the request should be responded with `404 Not Found` and an error field set to `"no-such-device"`. When it comes to ports, enabling and disabling a slave device should have the same effect as adding and removing it.
 
 ### Offline Devices
 
@@ -490,11 +490,12 @@ The response body may contain JSON References.
 
  * `201 Created` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `duplicate device` - a device with this name or these parameters already exists
-    * `forbidden` - authentication/authorization problems
-    * `no listen support` - `listen_enabled` was set to `true` but device does not support listening
-    * `listening and polling` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
-    * `invalid field: poll_interval` - `poll_interval` is not an integer between `0` and `86400`
+    * `"duplicate-device"` - a device with this name or these parameters already exists
+    * `"forbidden"` - authentication/authorization problems
+    * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
+    * `"listening-and-polling""` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
 
 **Example**:
 
@@ -599,11 +600,12 @@ For more details on the meaning of each field, see [Parameters](#parameters).
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `invalid field: poll_interval` - `poll_interval` is not an integer between `0` and `86400`
-    * `no listen support` - `listen_enabled` was set to `true` but device does not support listening
-    * `listening and polling` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
+    * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
+    * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
  * `404 Not Found` - `error` field values:
-    * `no such device` - a slave device with the given name is not present on this master
+    * `"no-such-device"` - a slave device with the given name is not present on this master
 
 **Example**:
 
@@ -645,7 +647,7 @@ This API function requires `admin` access level.
 
  * `204 No Content` - the API call was successful
  * `404 Not Found` - `error` field values:
-     * `no such device` - a slave device with the given name is not present on this master
+     * `"no-such-device"` - a slave device with the given name is not present on this master
 
 **Example**:
 
@@ -691,10 +693,10 @@ The request body may contain JSON References.
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-     * `polling enabled` - device has polling enabled
-     * `listening enabled` - device has listening enabled
+     * `"polling-enabled"` - device has polling enabled
+     * `"listening-enabled"` - device has listening enabled
  * `404 Not Found` - `error` field values:
-     * `no such device` - a slave device with the given name is not present on this master or is disabled
+     * `"no-such-device"` - a slave device with the given name is not present on this master or is disabled
 
 **Example**:
 
