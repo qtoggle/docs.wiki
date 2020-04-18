@@ -686,7 +686,7 @@ The following expressions are considered invalid and must not be associated to a
  * expressions that create circular dependencies
  * transform expressions depending on any other ports than the one the expression is applied to 
 
-A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid field: expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
+A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
 #### Unknown Function
 
@@ -1131,7 +1131,7 @@ A trailing slash in the request's path is optional and the request must not be a
 
 When the request has been successfully processed, `200 OK` is returned and the response body contains the data described by each API function's documentation.
 
-The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a server-side error. In case of an error, in addition to the status code, the response will contain an error message code that comes in the `error` field, in the body. The response body may contain other fields offering additional information, depending on the API call.
+The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a device-side error. In case of an error, in addition to the status code, the response will contain an error code that comes in the `error` field, in the body. The response body may contain other fields offering additional information.
 
 The following status codes are common for all API functions:
  * `200 OK`
@@ -1148,30 +1148,31 @@ The following status codes are common for all API functions:
 
  * `400 Bad Request`
 
-    This status indicates that the HTTP request could not be parsed. The following values are defined for the `error` field:
-     * `malformed request` - the request is not a valid HTTP request message
-     * `malformed body` - the request body does not have the expected format (e.g. is not a valid JSON)
-     * `missing field: <field>` - a required field is missing from the request
-     * `invalid field: <field>` - the value of the indicated field is invalid
-     * `invalid request` - a general error indicating a request that doesn't respect the qToggle API rules
+    This status indicates that the HTTP request could not be parsed. The following common values are defined for the `error` field:
+     * `"malformed-request"` - the request is not a valid HTTP request message
+     * `"malformed-body"` - the request body does not have the expected format (e.g. is not a valid JSON)
+     * `"missing-field"` - a required field is missing from the request; additional `field` field indicates the name of the missing field
+     * `"invalid-field"` - the value of the indicated field is invalid; additional `field` field indicates the name of the invalid field
+     * `"invalid-request"` - a general error indicating a request that doesn't respect the qToggle API rules
 
  * `401 Unauthorized`
 
-    This status indicates that the request must include authentication data. The `error` field value must be `authentication required`.
+    This status indicates that the request must include authentication data. The `error` field value must be `"authentication-required"`.
 
  * `403 Forbidden`
 
-    This status indicates that the operation on the requested resource is forbidden. The `error` field value must be `forbidden` and an additional `required_level` field must be present and state the required access level. See [Authentication](#authentication) for more details.
+    This status indicates that the operation on the requested resource is forbidden. The `error` field value must be `"forbidden"` and an additional `required_level` field must be present and state the required access level. See [Authentication](#authentication) for more details.
 
  * `500 Internal Server Error`
 
-    This status indicates an unexpected device-side error. The `error` field value may give more details.
+    This status indicates an unexpected device-side error. The additional `message` field may provide details on the error.
 
  * `503 Service Unavailable`
 
-    This status indicates that the device is busy. The request should be repeated later. The `error` field value must be `busy`.
+    This status indicates that the device cannot currently process the request. The following values are defined for the `error` field:
+     * `"busy"` - device is currently busy and the request should be repeated later
 
-API functions may have additional, specific status codes and/or error messages, as mentioned in their documentation.
+API functions may have additional, specific status codes and/or error code, as mentioned in their documentation.
 
 #### Methods
 
@@ -1183,8 +1184,6 @@ The following common HTTP methods are used:
  * `DELETE` requests don't have bodies and are used to delete entities on the device
 
 An API function is defined by both the method and the requested path. For example, [`GET /device`](#get-device) and [`PATCH /device`](#patch-device) are two different functions.
- 
-The use of any other method must result in a response with a `404 Not Found` status and the `error` field set to `"no such function"`.
 
 #### Headers
 
@@ -1237,9 +1236,9 @@ The authentication mechanism presented in this section is mandatory for all qTog
 
 The `Authorization` header is used to supply authentication data.
 
-The standard HTTP `401 Unauthorized` status must be used to indicate unauthenticated HTTP messages, accompanied by the error message `"authentication required"`.
+The standard HTTP `401 Unauthorized` status must be used to indicate unauthenticated HTTP messages, accompanied by the error code `"authentication-required"`.
 
-The standard HTTP `403 Forbidden` status must be used to indicate that an HTTP message that has been authenticated has been denied access to the requested resource. The response should be accompanied by the error message `"forbidden"`. In addition to the error message, the field `required_level` must state the required access level (one of `"admin"`, `"normal"` and `"viewonly"`).
+The standard HTTP `403 Forbidden` status must be used to indicate that an HTTP message that has been authenticated has been denied access to the requested resource. The response should be accompanied by the error code `"forbidden"`. In addition to the error code, the field `required_level` must state the required access level (one of `"admin"`, `"normal"` and `"viewonly"`).
 
 ### Access Levels
 
@@ -1539,7 +1538,7 @@ The corresponding API functions are:
  * [`GET /reverse`](#get-reverse)
  * [`PATCH /reverse`](#patch-reverse)
 
-When called through a reverse HTTP connection, the [`GET /listen`](#get-listen) API function must be rejected with `404 Not Found` and an error message of `no such function`.
+When called through a reverse HTTP connection, the [`GET /listen`](#get-listen) API function must be rejected with `404 Not Found` and an error set to of `"no-such-function"`.
 
 ### Parameters
 
@@ -1636,7 +1635,7 @@ Device's *answer* request:
 
 ## API Functions
 
-A request to an unknown method + path combination must be answered with `404 Not Found` and an `error` field set to `"no such function"`. The same applies to optional functions defined by this API which are not supported by the implementation.
+A request to an unknown method + path combination must be answered with `404 Not Found` and an `error` field set to `"no-such-function"`. The same applies to optional functions defined by this API which are not supported by the implementation.
 
 Responses documented with each API functions correspond to a successful execution of the API call. Errors are signaled with the status codes specific to each function or with the common [Status Codes](#status-codes).
 
@@ -1776,9 +1775,9 @@ For more details, see [Standard Device Attributes](#standard-device-attributes).
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `attribute not modifiable: <attribute>` - this attribute cannot be modified
-    * `no such attribute: <attribute>` - the attribute does not exist
-    * `invalid field: <attribute>` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation))
+    * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
+    * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
+    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the field
 
 **Example**:
 
@@ -1875,7 +1874,6 @@ This API function requires `admin` access level.
  * `latest_date` represents the latest release date and must have the following format: *yyyy-mm-dd*.
  * `latest_url` is the full URL to the latest firmware.
  * `status` is the current firmware update process status; possible values are:
-
      * `"idle"` - update process not running
      * `"checking"` - possibility to download requested firmware is being checked
      * `"downloading"` - firmware is being downloaded
@@ -1928,7 +1926,7 @@ This is an optional API function and may not be available in all implementations
 
 The consumer should use an HTTP polling algorithm by repeatedly requesting [`GET /firmware`](#get-firmware) with a short timeout to determine the status of the firmware update process.
 
-The device may choose to reject API calls during the firmware update process by responding with `503 Service Unavailable` and an error set to `"busy"`. It should however allow requests to [`GET /firmware`](#get-firmware). The [`GET /firmware`](#get-firmware) API call must return a status other than `idle` immediately after [`PATCH /firmware`](#get-firmware).
+The device may choose to reject API calls during the firmware update process by responding with `503 Service Unavailable` and an error set to `"busy"`. It should however allow requests to [`GET /firmware`](#get-firmware). The [`GET /firmware`](#get-firmware) API call must return a status other than `"idle"` immediately after [`PATCH /firmware`](#get-firmware).
 
 This API function requires `admin` access level.
 
@@ -1950,9 +1948,9 @@ Both fields are optional, but one of them must be present. If both are present, 
 
  * `204 No Content` - the API call was successful
  * `404 Not Found` - `error` field values:
-    * `no such version` - the specified version cannot be found
+    * `"no-such-version"` - the specified version cannot be found
  * `503 Service Unavailable` - `error` field values:
-    * `busy` - firmware update process is already running
+    * `"busy"` - firmware update process is already running
 
 **Example**:
 
@@ -1967,7 +1965,7 @@ Consumer's request:
     Content-Length: n
     
     {
-        "version": "3.15f"
+        "version": "3.14.15-beta.9"
     }
 
 Device's response:
@@ -2158,15 +2156,15 @@ For more details on attributes, see [Standard Port Attributes](#standard-port-at
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `attribute not modifiable: <attribute>` - this attribute cannot be modified
-    * `no such attribute: <attribute>` - the attribute does not exist
-    * `invalid field: <attribute>` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation))
+    * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
+    * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
+    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the field
  * `404 Not Found` - `error` field values:
-    * `no such port` - a port with the given `id` does not exist
+    * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
-    * `port error: <msg>` - error communicating with the port (e.g. a hardware fault)
+    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
  * `504 Gateway Timeout` - `error` field values:
-    * `port timeout` - communication with the port timed out
+    * `"port-timeout"` - communication with the port timed out
 
 **Example**:
 
@@ -2229,14 +2227,15 @@ The response body may contain [JSON References](#json-references).
 
  * `201 Created` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `duplicate port` - a port with this identifier already exists
-    * `invalid field: id` - the given `id` is invalid
-    * `invalid field: type` - the given `type` is not one of the supported types
-    * `invalid field: min` - the given `min` is not a number
-    * `invalid field: max` - the given `max` is not a number of is less than given `min`
-    * `invalid field: step` - the given `step` is not a number
-    * `invalid field: choices` - the given `choices` is not a list of dictionaries with expected fields or is too long
-    * `too many ports` - the maximum number of supported virtual ports has been reached
+    * `"duplicate-port"` - a port with this identifier already exists
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"id"` - the given `id` is invalid
+        * `"type"` - the given `type` is not one of the supported types
+        * `"min"` - the given `min` is not a number
+        * `"max"` - the given `max` is not a number of is less than given `min`
+        * `"step"` - the given `step` is not a number
+        * `"choices"` - the given `choices` is not a list of dictionaries with expected fields or is too long
+    * `"too-many-ports"` - the maximum number of supported virtual ports has been reached
 
 **Example**:
 
@@ -2295,9 +2294,9 @@ This API function requires `admin` access level.
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `port not removable` - the port is not a virtual port and thus cannot be removed
+    * `"port-not-removable"` - the port is not a virtual port and thus cannot be removed
  * `404 Not Found` - `error` field values:
-    * `no such port` - a port with the given `id` does not exist
+    * `"no-such-port"` - a port with the given `id` does not exist
 
 **Example**:
 
@@ -2336,11 +2335,11 @@ This API function requires at least `viewonly` access level.
 
  * `200 OK` - the API call was successful
  * `404 Not Found` - `error` field values:
-    * `no such port` - a port with the given `id` does not exist
+    * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
-    * `port error: <msg>` - error communicating with the port (e.g. a hardware fault)
+    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
  * `504 Gateway Timeout` - `error` field values:
-    * `port timeout` - communication with the port timed out
+    * `"port-timeout"` - communication with the port timed out
 
 **Example**:
 
@@ -2387,15 +2386,15 @@ This API function requires at least `normal` access level.
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `read-only port` - this is a *read-only* port and cannot be written to
-    * `invalid value` - the value supplied is invalid (see [Value Validation](#value-validation))
-    * `port disabled` - the port's attribute `enabled` is `false`
+    * `"read-only-port"` - this is a *read-only* port and cannot be written to
+    * `"invalid-value"` - the value supplied is invalid (see [Value Validation](#value-validation))
+    * `"port-disabled"` - the port's attribute `enabled` is `false`
  * `404 Not Found` - `error` field values:
-    * `no such port` - a port with the given `id` does not exist
+    * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
-    * `port error: <msg>` - error communicating with the port (e.g. a hardware fault)
+    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
  * `504 Gateway Timeout` - `error` field values:
-    * `port timeout` - communication with the port timed out
+    * `"port-timeout"` - communication with the port timed out
 
 **Example**:
 
@@ -2454,14 +2453,15 @@ A sequence can explicitly be cancelled by setting an expression, by disabling th
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `read-only port` - this is a *read-only* port and cannot be written to
-    * `port with expression` - this port currently has an expression
-    * `invalid field: values` - the `values` field is not a list or one of the values supplied is invalid (see [Value Validation](#value-validation))
-    * `invalid field: delays` - the `delays` field is not a list, one of the delays supplied is invalid or the list lengths don't match
-    * `invalid field: repeat` - the `repeat` field is not an integer number in the range `0` - `65535`
-    * `port disabled` - the port's attribute `enabled` is `false`
+    * `"read-only-port"` - this is a *read-only* port and cannot be written to
+    * `"port-with-expression"` - this port currently has an expression
+    * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"values"` - the `values` field is not a list or one of the values supplied is invalid (see [Value Validation](#value-validation))
+        * `"delays"` - the `delays` field is not a list, one of the delays supplied is invalid or the list lengths don't match
+        * `"repeat"` - the `repeat` field is not an integer number in the range `0` - `65535`
+    * `"port-disabled"` - the port's attribute `enabled` is `false`
  * `404 Not Found` - `error` field values:
-    * `no such port` - a port with the given `id` does not exist
+    * `"no-such-port"` - a port with the given `id` does not exist
 
 **Example**:
 
@@ -2582,8 +2582,9 @@ For the rest of the fields, see [Webhooks](#webhooks).
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `invalid field: scheme` - the given scheme is not supported
-    * `invalid field: events` - the `events` field is not a list or contains an unknown event type
+    * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"scheme"` - the given scheme is not supported
+        * `"events"` - the `events` field is not a list or contains an unknown event type
 
 **Example**:
 
@@ -2653,8 +2654,9 @@ The response body may contain [JSON References](#json-references).
 
  * `200 OK` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `invalid field: session_id` - `session_id` is not an alpha-numeric and dash string of at most `32` characters
-    * `invalid field: timeout` - `timeout` is not an integer between `1` and `3600`
+     * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+         * `"session_id"` - `session_id` is not an alpha-numeric and dash string of at most `32` characters
+         * `"timeout"` - `timeout` is not an integer between `1` and `3600`
 
 **Example**:
 
@@ -2777,7 +2779,8 @@ For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-rever
 
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
-    * `invalid field: scheme` - the given scheme is not supported
+     * `"invalid-field"`: - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"scheme"` - the given scheme is not supported
 
 **Example**:
 
