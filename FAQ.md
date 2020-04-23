@@ -1,4 +1,49 @@
 
+ * [General](#general)
+     * [What is qToggle?](#what-is-qtoggle)
+     * [Where does the name come from?](#where-does-the-name-come-from)
+     * [What can I do with qToggle?](#what-can-i-do-with-qtoggle)
+     * [What hardware do I need to use qToggle?](#what-hardware-do-i-need-to-use-qtoggle)
+     * [How is qToggle different from other similar solutions?](#how-is-qtoggle-different-from-other-similar-solutions)
+     * [Does qToggle require Internet access?](#does-qtoggle-require-internet-access)
+     * [Can I access my qToggle devices from the Internet?](#can-i-access-my-qtoggle-devices-from-the-internet)
+     * [Is my data safe? Is it transmitted to a cloud server?](#is-my-data-safe-is-it-transmitted-to-a-cloud-server)
+     * [Is there a qToggle smartphone app?](#is-there-a-qtoggle-smartphone-app)
+     * [There seem to be many qToggle subprojects/components; what is their role? Do I need to install all of them?](#there-seem-to-be-many-qtoggle-subprojectscomponents-what-is-their-role-do-i-need-to-install-all-of-them)
+     * [I want to try out qToggle; what's the easiest way to do that?](#i-want-to-try-out-qtoggle-whats-the-easiest-way-to-do-that)
+ * [Support & Documentation](#support--documentation)
+     * [Where can I find documentation on qToggle?](#where-can-i-find-documentation-on-qtoggle)
+     * [Is there a forum?](#is-there-a-forum)
+     * [Is there a support channel?](#is-there-a-support-channel)
+     * [Do you have a Facebook page?](#do-you-have-a-facebook-page)
+     * [I think I found a bug; where do I report it?](#i-think-i-found-a-bug-where-do-i-report-it)
+     * [I'd like to propose a new feature or an improvement to an existing one; how do I do that?](#id-like-to-propose-a-new-feature-or-an-improvement-to-an-existing-one-how-do-i-do-that)
+ * [Devices & Firmware](#devices--firmware)
+     * [Is there a list of supported devices?](#is-there-a-list-of-supported-devices)
+     * [What is a port?](#what-is-a-port)
+     * [Could qToggle break my device? Will I lose the warranty?](#could-qtoggle-break-my-device-will-i-lose-warranty)
+     * [How do I add a new device to my system?](#how-do-i-add-a-new-device-to-my-system)
+ * [The Hub](#the-hub)
+     * [What is a hub?](#what-is-a-hub)
+     * [What is the default username/password?](#what-is-the-default-usernamepassword)
+     * [Can I backup my data?](#can-i-backup-my-data)
+     * [Can I use a qToggle device without a hub?](#can-i-use-a-qtoggle-device-without-a-hub)
+ * [The App](#the-app)
+     * [The app is not listed on Google Play or App Store; how do I install it?](#the-app-is-not-listed-on-google-play-or-app-store-how-do-i-install-it)
+     * [How do I update the app?](#how-do-i-update-the-app)
+     * [Can I use the app on my laptop as well as on my smartphone?](#can-i-use-the-app-on-my-laptop-as-well-as-on-my-smartphone)
+ * [Licensing](#licensing)
+     * [What license is qToggle released under?](#what-license-is-qtoggle-released-under)
+     * [Can I use qToggle for private purposes?](#can-i-use-qtoggle-for-private-purposes)
+     * [Can I use qToggle for commercial purposes?](#can-i-use-qtoggle-for-commercial-purposes)
+     * [Can I modify the source code?](#can-i-modify-the-source-code)
+ * [Development](#development)
+     * [What languages & technologies does qToggle use?](#what-languages--technologies-does-qtoggle-use)
+     * [Why did you choose HTTP over MQTT?](#why-did-you-choose-http-over-mqtt)
+
+---
+
+
 ## General
 
 ### What is qToggle?
@@ -143,7 +188,7 @@ In qToggle terminology, a port is anything that can be set a value or get a valu
 
 From a programming point of view, you can think of ports as variables of boolean or numeric types: you read values from and write values to them. Some of them are read-only. Some of them have a side effect when receiving certain values.
 
-### Could qToggle break my device? Will I lose warranty?
+### Could qToggle break my device? Will I lose the warranty?
 
 Normally, the qToggle firmware cannot harm your device (at least not physically). However you may lose some of the original device's functions that may not be supported by the qToggle-provided firmware. If you're concerned about that, you should backup the original firmware and keep it in case you'll change your mind and need to restore it.
 
@@ -156,7 +201,7 @@ Open the [web app](https://github.com/qtoggle/qtoggleserver/wiki/Web-App) and ac
 If you can't find the _Devices_ section, make sure the [`slaves.enabled`](https://github.com/qtoggle/qtoggleserver/wiki/qtoggleserver.conf#slavesenabled) option is `true` in your configuration file.
 
 
-## Hub
+## The Hub
 
 ### What is a hub?
 
