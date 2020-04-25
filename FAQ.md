@@ -25,6 +25,7 @@
      * [How do I add a new device to my system?](#how-do-i-add-a-new-device-to-my-system)
  * [The Hub](#the-hub)
      * [What is a hub?](#what-is-a-hub)
+     * [How can I install my hub?](#how-can-i-install-my-hub)
      * [What is the default username/password?](#what-is-the-default-usernamepassword)
      * [Can I backup my data?](#can-i-backup-my-data)
      * [Can I use a qToggle device without a hub?](#can-i-use-a-qtoggle-device-without-a-hub)
@@ -208,6 +209,10 @@ If you can't find the _Devices_ section, make sure the [`slaves.enabled`](https:
 A hub, in qToggle terminology, is a special master device that controls other slave devices. Any device that runs [qToggleServer](https://github.com/qtoggle/qtoggleserver) can play the role of a hub. In complex setups, a hub can itself be a slave device for another higher hub.
 
 Hubs usually provide a user interface in the form of a web app which allows management of the hub itself and its controlled slave devices.
+
+### How can I install my hub?
+
+Setting up a hub is as simple as starting as installing & running [qToggleServer](https://github.com/qtoggle/qtoggleserver) in one of the available methods. See [Getting Started](https://github.com/qtoggle/qtoggleserver/wiki/Getting-Started#installation) for details.
 
 ### What is the default username/password?
 
