@@ -648,7 +648,7 @@ Expressions may have internal state, where they store details such as recent las
 
 All three attributes use the same expression syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
 
-    expr = const|$|$id|func(expr, ...)
+    expression = literal|$|$port_id|function(expression, ...)
 
 Simply put, an expression normally consists of functions whose arguments can be either literal values, port values or other functions. Expressions can also be simple literal values or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while literal values and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
 
