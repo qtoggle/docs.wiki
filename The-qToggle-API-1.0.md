@@ -648,7 +648,7 @@ Expressions may have internal state, where they store details such as recent las
 
 All three attributes use the same expression syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
 
-    expr = const|$|$id|func(expr, ...)
+    expression = literal|$|$port_id|function(expression, ...)
 
 Simply put, an expression normally consists of functions whose arguments can be either literal values, port values or other functions. Expressions can also be simple literal values or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while literal values and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
 
@@ -658,7 +658,7 @@ A function may have zero, one or more comma-separated arguments; regardless of t
 
 ### Expression Evaluation
 
-A value expression that belongs to an enabled port must be evaluated each time one of the ports that are part of the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
+A value expression that belongs to an enabled port must be evaluated each time one of the ports that are referenced by the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
 
 Special care must be taken to prevent evaluation loops. In particular, if an expression references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. Implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
