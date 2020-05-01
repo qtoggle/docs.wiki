@@ -136,7 +136,9 @@ For each qToggle component there's a wiki that offers specific documentation. Fe
 
 ### Is there a forum?
 
-You can start or join a discussion on the [qToggle Group](https://groups.google.com/forum/#!forum/qtoggle).
+You can start or join a discussion on our [Facebook Group](https://www.facebook.com/groups/qToggle/).
+
+Or, if you'd rather not use Facebook, there's a [Google Group for qToggle users](https://groups.google.com/forum/#!forum/qtoggle).
 
 ### Is there a support/community channel?
 
