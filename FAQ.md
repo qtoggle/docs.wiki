@@ -14,7 +14,7 @@
  * [Support & Documentation](#support--documentation)
      * [Where can I find documentation on qToggle?](#where-can-i-find-documentation-on-qtoggle)
      * [Is there a forum?](#is-there-a-forum)
-     * [Is there a support/community channel?](#is-there-a-support-community-channel)
+     * [Is there a support/community channel?](#is-there-a-supportcommunity-channel)
      * [Do you have a Facebook page?](#do-you-have-a-facebook-page)
      * [I think I found a bug; where do I report it?](#i-think-i-found-a-bug-where-do-i-report-it)
      * [I'd like to propose a new feature or an improvement to an existing one; how do I do that?](#id-like-to-propose-a-new-feature-or-an-improvement-to-an-existing-one-how-do-i-do-that)
