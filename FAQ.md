@@ -14,7 +14,7 @@
  * [Support & Documentation](#support--documentation)
      * [Where can I find documentation on qToggle?](#where-can-i-find-documentation-on-qtoggle)
      * [Is there a forum?](#is-there-a-forum)
-     * [Is there a support channel?](#is-there-a-support-channel)
+     * [Is there a support/community channel?](#is-there-a-support-community-channel)
      * [Do you have a Facebook page?](#do-you-have-a-facebook-page)
      * [I think I found a bug; where do I report it?](#i-think-i-found-a-bug-where-do-i-report-it)
      * [I'd like to propose a new feature or an improvement to an existing one; how do I do that?](#id-like-to-propose-a-new-feature-or-an-improvement-to-an-existing-one-how-do-i-do-that)
@@ -53,7 +53,7 @@ qToggle proposes a standard way of interconnecting devices. It is built around a
 
 ### Where does the name come from?
 
-Nowhere in particular.
+Nothing in particular.
 
 ### What can I do with qToggle?
 
@@ -138,9 +138,11 @@ For each qToggle component there's a wiki that offers specific documentation. Fe
 
 You can start or join a discussion on the [qToggle Group](https://groups.google.com/forum/#!forum/qtoggle).
 
-### Is there a support channel?
+### Is there a support/community channel?
 
 Yes, sure: join us on [Gitter](https://gitter.im/qtoggle/community).
+
+Also make sure to join our [Facebook Group](https://www.facebook.com/groups/qToggle/).
 
 ### Do you have a Facebook page?
 
