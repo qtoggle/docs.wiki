@@ -53,7 +53,7 @@ qToggle proposes a standard way of interconnecting devices. It is built around a
 
 ### Where does the name come from?
 
-Nothing in particular.
+Nowhere in particular.
 
 ### What can I do with qToggle?
 
@@ -291,4 +291,4 @@ While MQTT seems to be the _de facto_ standard these days for the *IoT* & friend
 6. MQTT usually offers a **high scalability factor** when it comes to the number of devices connected to the MQTT network. At the same time, the qToggle hierarchical model offers the possibility of connecting thousands of devices in a single setup, before probably saturating the network.
 7. MQTT is often deemed **lightweight**, when compared to HTTP. This is definitely true, but remember that on top of MQTT you'll have to use a protocol that offers what HTTP already offers (e.g. methods, headers and statuses). If you really need lightweight communication, there's [CoAP](https://en.wikipedia.org/wiki/Constrained_Application_Protocol) and on top of it you can transmit [CBOR](https://en.wikipedia.org/wiki/CBOR) messages. And these two are closer to the HTTP world than to MQTT.
 
-Overall, we're not saying MQTT is bad, it's just that it gives a false impression of solving all problems that people encounter in the IoT world. It does provide solutions for some of them, but it's definitely not what people people expect from it.
+Overall, we're not saying MQTT is bad, it's just that it gives a false impression of solving all problems that people encounter in the IoT world. It does provide solutions for some of them, but it's definitely not what people expect from it.
