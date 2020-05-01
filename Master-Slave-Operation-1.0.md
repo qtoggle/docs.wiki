@@ -82,7 +82,7 @@ Requests to unknown (unregistered) slave devices must be responded with a `404 N
 
 ### Slave Ports
 
-All ports from slave devices must be exposed directly by the master. Slave port identifiers exposed by thr master must have the slave device name prepended to them, followed by a dot. For example, port `gpio1` on slave device `mydev1` would be exposed by the master under the id `mydev1.gpio1`. From the API point of view, the port should behave just like any regular port attached directly to the master.
+All ports from slave devices must be exposed directly by the master. Slave port identifiers exposed by the master must have the slave device name prepended to them, followed by a dot. For example, port `gpio1` on slave device `mydev1` would be exposed by the master under the id `mydev1.gpio1`. From the API point of view, the port should behave just like any regular port attached directly to the master.
 
 After adding a slave to the master, all mechanisms on master must take the slave and its ports into account.
 
@@ -236,7 +236,7 @@ An additional `provisioning` attribute must be exposed by each slave port throug
 
 ### Device Names
 
-Slave devices are uniquely identified on master by their name. The master must not have two or more devices with the same name, at the same time. The master must also not have a slave having the same name as its own.
+Slave devices are uniquely identified on master by their name. The master must not have two or more devices with the same name, at the same time. The master must also not have a slave with the same name as its own.
 
 When adding a new slave, the master must first fetch its attributes and refuse the addition if the name conditions above are not met.
 
