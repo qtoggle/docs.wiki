@@ -54,6 +54,7 @@
       - [`port-add`](#port-add)
       - [`port-remove`](#port-remove)
       - [`device-update`](#device-update)
+      - [`full-update`](#full-update)
     - [Listening](#listening)
       - [Listen Sessions](#listen-sessions)
       - [Event Queues](#event-queues)
@@ -1024,6 +1025,10 @@ Functions in this category must only be implemented by devices with support for 
     
     Initial value (when the last `v` value is not known) is `a`.
 
+ * `ACCINC(v, a)`
+ 
+    Identical to `ACC` but considers only increases of value `v` and discards decreases.
+    
  * `HYST(v, t1, t2)`
 
     Implements a hysteresis around value `v`; returned value is as follows:
@@ -1441,6 +1446,18 @@ This event has the same parameters as the response of the [`GET /device`](#get-d
 The device may choose not to trigger this event for some attributes that are very susceptible and could generate an unnecessary amount of events.
 
 This event type requires `admin` access level.
+
+#### `full-update`
+
+A `full-update` event may be triggered by device to inform consumers that a full update (device and all ports) is required. It is recommended that this event be used when a device would accumulate many events within a short interval of time (such as during a provisioning procedure) and, instead of triggering individual events, it tells consumers to do a full reload.
+
+Upon receiving `full-update`, a consumer should:
+ * fetch and update cached device attributes using [`GET /device`](#get-device)
+ * fetch and update cached ports and port attributes using [`GET /ports`](#get-ports)
+ 
+This event has no parameters.
+
+This event type requires `viewonly` access level.
 
 ### Listening
 
