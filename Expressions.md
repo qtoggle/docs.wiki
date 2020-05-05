@@ -122,7 +122,7 @@ Here's a list of possible validation errors:
  * unexpected character
  * too long
  
-See [expression-validation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expression-validation) for more details.
+See [expression validation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expression-validation) for more details.
 
 
 ## Understanding Expression Evaluation

@@ -14,7 +14,7 @@
  * [Support & Documentation](#support--documentation)
      * [Where can I find documentation on qToggle?](#where-can-i-find-documentation-on-qtoggle)
      * [Is there a forum?](#is-there-a-forum)
-     * [Is there a support channel?](#is-there-a-support-channel)
+     * [Is there a support/community channel?](#is-there-a-supportcommunity-channel)
      * [Do you have a Facebook page?](#do-you-have-a-facebook-page)
      * [I think I found a bug; where do I report it?](#i-think-i-found-a-bug-where-do-i-report-it)
      * [I'd like to propose a new feature or an improvement to an existing one; how do I do that?](#id-like-to-propose-a-new-feature-or-an-improvement-to-an-existing-one-how-do-i-do-that)
@@ -136,11 +136,15 @@ For each qToggle component there's a wiki that offers specific documentation. Fe
 
 ### Is there a forum?
 
-You can start or join a discussion on the [qToggle Group](https://groups.google.com/forum/#!forum/qtoggle).
+You can start or join a discussion on our [Facebook Group](https://www.facebook.com/groups/qToggle/).
 
-### Is there a support channel?
+Or, if you'd rather not use Facebook, there's a [Google Group for qToggle users](https://groups.google.com/forum/#!forum/qtoggle).
+
+### Is there a support/community channel?
 
 Yes, sure: join us on [Gitter](https://gitter.im/qtoggle/community).
+
+Also make sure to join our [Facebook Group](https://www.facebook.com/groups/qToggle/).
 
 ### Do you have a Facebook page?
 
@@ -291,4 +295,4 @@ While MQTT seems to be the _de facto_ standard these days for the *IoT* & friend
 6. MQTT usually offers a **high scalability factor** when it comes to the number of devices connected to the MQTT network. At the same time, the qToggle hierarchical model offers the possibility of connecting thousands of devices in a single setup, before probably saturating the network.
 7. MQTT is often deemed **lightweight**, when compared to HTTP. This is definitely true, but remember that on top of MQTT you'll have to use a protocol that offers what HTTP already offers (e.g. methods, headers and statuses). If you really need lightweight communication, there's [CoAP](https://en.wikipedia.org/wiki/Constrained_Application_Protocol) and on top of it you can transmit [CBOR](https://en.wikipedia.org/wiki/CBOR) messages. And these two are closer to the HTTP world than to MQTT.
 
-Overall, we're not saying MQTT is bad, it's just that it gives a false impression of solving all problems that people encounter in the IoT world. It does provide solutions for some of them, but it's definitely not what people people expect from it.
+Overall, we're not saying MQTT is bad, it's just that it gives a false impression of solving all problems that people encounter in the IoT world. It does provide solutions for some of them, but it's definitely not what people expect from it.
