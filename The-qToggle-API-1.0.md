@@ -212,12 +212,15 @@ An attribute has the following fields:
 
 The following identifiers are reserved and must not be used as attribute names, device names or port identifiers:
 
- * `"value"`
  * `"add"`
- * `"remove"`
  * `"definitions"`
- * `"webhooks"`
+ * `"delete"`
+ * `"discover"`
+ * `"remove"`
  * `"reverse"`
+ * `"scan"`
+ * `"value"`
+ * `"webhooks"`
 
 
 ## Standard Device Attributes
