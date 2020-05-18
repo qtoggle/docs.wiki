@@ -215,7 +215,6 @@ The following identifiers are reserved and must not be used as attribute names, 
  * `"add"`
  * `"definitions"`
  * `"delete"`
- * `"discover"`
  * `"remove"`
  * `"reverse"`
  * `"scan"`
