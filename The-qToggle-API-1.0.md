@@ -232,7 +232,7 @@ These are attributes that must be exposed by all devices.
 
 #### `name`
 
-This attribute is a name given to the device (usually the *hostname*). The general field name [restrictions](#limits-and-restrictions) apply to this attribute.
+This attribute is a name given to the device (usually the *hostname*). The general field name [restrictions](#limits-and-restrictions) apply to this attribute. The device name however may not contain dots.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32` and it cannot be empty.
 
