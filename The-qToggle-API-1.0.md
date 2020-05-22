@@ -608,6 +608,12 @@ A disabled port cannot be online.
 
 This `boolean` attribute is not modifiable.
 
+#### `internal`
+
+This attribute could be exposed by a port to indicate that the port's usage is limited to the device scope and its value has no meaning outside of the device. It may be used by consumers to ignore values from this port or to simply ignore the port entirely.
+
+This `boolean` attribute is modifiable.
+
 #### `expression`
 
 This attribute represents the expression configured for this port.
@@ -1394,6 +1400,8 @@ A `value-change` event is triggered when the value of a port changes. Determinin
 
  * `id` represents the identifier of the port whose value has changed
  * `value` represents the new value of the port
+
+However, ports having the `internal` attribute set to `true` should not trigger `value-change` events.
  
 This event type requires at least `viewonly` access level.
 

@@ -95,14 +95,14 @@ For more details, see the [Master-Slave Operation](https://github.com/qtoggle/do
 
 qToggle implements three roles that dictate the access level:
  * *administrator* role has absolute power over a device, being able to view and modify the configuration
- * *normal* role has no access the configuration, but can read from or write to ports
+ * *normal* role has no access to the configuration, but can read from or write to ports
  * *view-only* role can only read the values of ports
  
 For more details, see the [Authentication](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#authentication) section of the API specifications.
 
 ### Automation
 
-You can add rules that decide port values based on various conditions. Basically, you can tell a port to use an *expression* (a formula) based on other ports and functions, in a way which resembles to spreasheet formulas.
+You can add rules that decide port values based on various conditions. Basically, you can tell a port to use an *expression* (a formula) based on other ports and functions, in a way which resembles to spreadsheet formulas.
 
 Expressions can be set at device level or at hub level. Expressions on a device are very fast but can only depend on the ports present on the device. When setting an expression at hub level, you can include ports of any device that is known by the hub, effectively implementing relations between different devices.
 
@@ -125,7 +125,7 @@ Keeping the device firmware up-to-date is probably one of the most important tas
 
 qToggle setups are usually deployed on top of private networks, preventing devices from being directly accessible from the Internet. Solutions often rely on *port forwarding*, where a public IP is available.
 
-If port forwarding is not desired or impossible, qToggle devices can be set open themselves a connection to an external, public servcer and to wait for API requests. This mechanism is generally known as *reverse HTTP* and allows making HTTP requests to a device inside a private network without forwarding any port.
+If port forwarding is not desired or impossible, qToggle devices can be set to open themselves a connection to an external, public server and to wait for API requests. This mechanism is generally known as *reverse HTTP* and allows making HTTP requests to a device inside a private network without forwarding any port.
 
 For more details, see the [Reverse API Calls Mechanism](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#the-reverse-api-calls-mechanism).
 
