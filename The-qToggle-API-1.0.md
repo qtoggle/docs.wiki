@@ -264,7 +264,7 @@ This `string` attribute is not modifiable.
 
 This attribute represents the device administrator password, associated to the `admin` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; the devices should return an empty string when listing this attribute's value.
+This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
@@ -292,7 +292,7 @@ This attribute is a list of `string` and is not modifiable.
 
 This attribute represents the password associated to the optional `normal` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; the devices should return an empty string when listing this attribute's value.
+This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
@@ -300,7 +300,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 This attribute represents the password associated to the optional `viewonly` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; the devices should return an empty string when listing this attribute's value.
+This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
