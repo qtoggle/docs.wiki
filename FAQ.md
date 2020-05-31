@@ -23,7 +23,7 @@
      * [What is a port?](#what-is-a-port)
      * [Could qToggle break my device? Will I lose the warranty?](#could-qtoggle-break-my-device-will-i-lose-warranty)
      * [How do I add a new device to my system?](#how-do-i-add-a-new-device-to-my-system)
-     * [How do I add a device whose password I don't know](#how-do-i-add-a-device-whose-password-i-dont-know)
+     * [How do I add a device whose password I don't know?](#how-do-i-add-a-device-whose-password-i-dont-know)
  * [The Hub](#the-hub)
      * [What is a hub?](#what-is-a-hub)
      * [How can I install my hub?](#how-can-i-install-my-hub)
