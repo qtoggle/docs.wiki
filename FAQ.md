@@ -23,6 +23,7 @@
      * [What is a port?](#what-is-a-port)
      * [Could qToggle break my device? Will I lose the warranty?](#could-qtoggle-break-my-device-will-i-lose-warranty)
      * [How do I add a new device to my system?](#how-do-i-add-a-new-device-to-my-system)
+     * [How do I add a device whose password I don't know](#how-do-i-add-a-device-whose-password-i-dont-know)
  * [The Hub](#the-hub)
      * [What is a hub?](#what-is-a-hub)
      * [How can I install my hub?](#how-can-i-install-my-hub)
@@ -201,9 +202,19 @@ The warranty will most likely be lost if you attempt to return it a different fi
 
 ### How do I add a new device to my system?
 
-Open the [web app](https://github.com/qtoggle/qtoggleserver/wiki/Web-App) and access the _Devices_ section. In the add device form, enter the URL of your device (simply use its IP address after `http://`).
+Open the [web app](https://github.com/qtoggle/qtoggleserver/wiki/Web-App) and access the _Devices_ section. In the add device form, you have the following options:
+ * use the *discover* button to discover devices that are around your hub
+ * enter the URL of your device (simply use its IP address after `http://`), if the device is already on your network
 
 If you can't find the _Devices_ section, make sure the [`slaves.enabled`](https://github.com/qtoggle/qtoggleserver/wiki/qtoggleserver.conf#slavesenabled) option is `true` in your configuration file.
+
+### How do I add a device whose password I don't know?
+
+You'll need to put your device into setup mode. Devices are normally equipped with a setup button. It's either a dedicated (often hidden) button or is one of the buttons that are used during normal device functioning. Just press and hold this button for at least 5 seconds, until the Wi-Fi LED (if present) will start blinking fast. Your device is now in setup mode.
+
+A device in setup mode will require no password to be operated. At this point, you have the following options:
+ * adopt it in your hub (see [How do I add a new device to my system?](#how-do-i-add-a-new-device-to-my-system))
+ * configure the device via its web interface, accessed using its temporary access point, with e.g. a mobile phone
 
 
 ## The Hub
