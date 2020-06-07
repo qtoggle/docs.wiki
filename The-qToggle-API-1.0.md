@@ -815,7 +815,7 @@ The following functions must be supported by all implementations that accept exp
 
  * `DIV(v1, v2)`
 
-    Returns the integer division of `v1` by `v2`.
+    Returns the division of `v1` by `v2`.
 
  * `MOD(v1, v2)`
 
