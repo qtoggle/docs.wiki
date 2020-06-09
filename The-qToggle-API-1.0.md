@@ -821,6 +821,10 @@ The following functions must be supported by all implementations that accept exp
 
     Returns the modulo of the division of `v1` by `v2`.
 
+ * `POW(b, e)`
+
+    Returns `b` to the power `e`.
+
 #### Logic
 
  * `AND(v1, v2, ...)`
