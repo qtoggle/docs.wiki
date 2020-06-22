@@ -989,6 +989,10 @@ Functions in this category must only be implemented by devices with support for 
 
     Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
 
+ * `FREEZE(v, t)`
+
+    Evaluates value `v` each `t` milliseconds and returns the last evaluated value.
+
  * `HELD(v, k, t)`
 
     Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
