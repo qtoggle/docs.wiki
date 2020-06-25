@@ -651,7 +651,7 @@ A port cannot have an expression and a sequence at the same time. If the port is
 
 Expressions depending on inexistent or disabled ports must simply be ignored. They should not be removed from the port, nor should they affect the value of the port in any way.
 
-Expressions may have internal state, where they store details such as recent last few values or timing information. This state should not be persisted across device resets. The state of port expressions must be reset upon port disabling/enabling.
+Expressions may have internal state, where they store details such as recent last few values or timing information. This state should not be persisted across device resets. The state of port expressions must be reset when expression is changed or upon port disabling/enabling.
 
 ### Syntax
 
@@ -989,9 +989,13 @@ Functions in this category must only be implemented by devices with support for 
 
     Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
 
+ * `SAMPLE(v, t)`
+
+    Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
+
  * `FREEZE(v, t)`
 
-    Evaluates value `v` each `t` milliseconds and returns the last evaluated value.
+    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off.
 
  * `HELD(v, k, t)`
 
