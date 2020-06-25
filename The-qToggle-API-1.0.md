@@ -995,7 +995,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `FREEZE(v, t)`
 
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off.
+    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated when timer starts.
 
  * `HELD(v, k, t)`
 
