@@ -486,9 +486,9 @@ This `number` attribute is not modifiable.
 
 #### `config_name`
 
-This attribute indicates a particular configuration of the device (e.g. a thermostat or a lightswitch). The attribute may be used by consumers to provision the device with a default configuration.
+This attribute indicates a particular configuration of the device (e.g. a certain type of thermostat). The attribute may be used by consumers to provision the device with a default configuration as well as by devices themselves for autoconfiguration and self-provisioning.
 
-This `string` attribute is not modifiable.
+This `string` attribute is modifiable.
 
 
 ## Standard Port Attributes
