@@ -163,7 +163,7 @@ The device should be prepared to handle port values that are unavailable; that i
 
 #### Virtual Ports
 
-Virtual ports are an optional functionality. A virtual port is a port with no hardware representation, used for its ability to store a value and to be part of an expression. All mechanisms should treat virtual ports just as any other regular port; reading from and writing to them, however, should have no hardware effect.
+Virtual ports are an optional functionality. A virtual port is a port with no hardware representation, used for its ability to store a value and to be part of an expression. All mechanisms should treat virtual ports just as any other regular port; reading from and writing to them, however, should have no additional side effect.
 
 Virtual ports can be added or removed. A device supporting virtual ports must expose the attribute `virtual_ports` having an integer value equal to the maximum number of supported virtual ports. All virtual ports must expose the attribute `virtual` with value `true`. Virtual ports may expose additional attributes, just like any other regular port.
 
@@ -628,7 +628,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 This attribute represents an expression used to transform the value right before writing it to the port.
 
-An empty value means no writing transformation. This attribute must be exposed only by ports with `writable` set to `true`.
+An empty value means no writing transformation. This attribute should only be exposed by ports with `writable` set to `true`.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
 
@@ -645,7 +645,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *literal values* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty expression has the effect of disabling value expressions for that port.
 
-In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before actually being written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions should be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
+In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before actually being written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions would be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
 
 A port cannot have an expression and a sequence at the same time. If the port is executing a sequence when a request to change the `expression` attribute is received, the sequence must be cancelled. Using [`PATCH /ports/{id}/value`](#patch-portsidvalue) on a port configured to use an expression should have its normal behavior; the value will however be overwritten by the next expression evaluation. A call to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) on an expression-enabled port must be rejected. Transform expressions do not interfere with any of these API calls.
 
@@ -687,13 +687,10 @@ Additional checks should be performed by the device to detect circular dependenc
 
     IF(OR($gpio1, $gpio2), NOT($), $)
 
-Transform expresssions must not depend on any other ports than the port itself.
-
 The following expressions are considered invalid and must not be associated to a port:
 
  * expressions that are not syntactically correct
  * expressions that create circular dependencies
- * transform expressions depending on any other ports than the one the expression is applied to 
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
@@ -747,18 +744,6 @@ This reason should be used when a loop is detected in the dependency graph of th
     "details": {
         "reason": "circular-dependency"
     }
-
-#### External Dependency
-
-This reason should be used for read and write transform expressions when a dependency on a port other than the port itself is detected. Field `details` has the following format:
-
-    "details": {
-        "reason": "external-dependency",
-        "token": "<port-id>",
-        "pos": <position>
-    }
-
-The position indicates the dollar sign of the referenced port id. First character in expression has position is `1`.
 
 #### Unexpected Character
 
