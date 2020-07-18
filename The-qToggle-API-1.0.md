@@ -1055,6 +1055,14 @@ Functions in this category must only be implemented by devices with support for 
     
     This function must be implemented only by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
 
+ * `LUT(x, x1, y1, x2, y2, ...)`
+
+    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the *closest* value among `x1`, `x2`, ... and returns the corresponding `yi` value. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
+
+ * `LUTLI(x, x1, y1, x2, y2, ...)`
+
+    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the two pairs whose `xi` values are the closest to `x` and are lower than or equal to and, respectively, higher than or equal to `x`. Returns the `y` value obtained by *linear interpolation* of `x` between the two pairs. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
+
 ### Examples
 
 The following expression represents the logically inverse value of port `gpio1`:
