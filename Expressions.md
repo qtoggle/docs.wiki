@@ -91,7 +91,7 @@ Here are a few examples of valid literal values: `false`, `true`, `0`, `16`, `2.
 
 ### Port References
 
-An expression may refer to one or more ports. A port reference starts with a `$` dollar sign and is followed by the port id. The *self* port (the port to which expression is assigned), is referenced by a simple `$` dollar sign without id. For example, `$gpio2` and `$my_sensor.temperature` are port references to ports `gpio2` and `my_sensor.temperature`, respectively.
+An expression may refer to one or more ports. A port reference starts with a `$` dollar sign and is followed by the port id. For example, `$my_sensor.temperature` is a port reference to port `my_sensor.temperature`. The *self* port (the port to which expression is assigned), can be referenced by a simple `$` dollar sign without id.
 
 ### Functions
 
