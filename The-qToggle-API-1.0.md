@@ -192,7 +192,7 @@ The list of attributes exposed by a port or a device is not fixed - it may chang
 
 An attribute has the following fields:
 
- * `name` field of type `string` is the name of the attribute; field name [restrictions](#limits-and-restrictions) apply to this field.
+ * `name` field of type `string` is the name of the attribute; field name [restrictions](#limits-and-restrictions) apply to this field; in addition to that, attribute names may not contain dots
  * `display_name` is an optional `string` field that can be used by the consumer to show the attribute in a user interface. The maximum length of this field's value is `64`.
  * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `64`.
  * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`.
