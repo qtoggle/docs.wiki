@@ -23,12 +23,14 @@
       - [Offline Devices Provisioning](#offline-devices-provisioning)
     - [Device Names](#device-names)
     - [Slave Parameters](#slave-parameters)
+    - [Backup & Restore](#backup-restore)
   - [Event Types](#event-types)
     - [`slave-device-update`](#slave-device-update)
     - [`slave-device-add`](#slave-device-add)
     - [`slave-device-remove`](#slave-device-remove)
   - [API Functions](#api-functions)
     - [`GET /devices`](#get-devices)
+    - [`PUT /devices`](#put-devices)
     - [`POST /devices`](#post-devices)
     - [`PATCH /devices/{name}`](#patch-devicesname)
     - [`DELETE /devices/{name}`](#delete-devicesname)
@@ -59,7 +61,7 @@ When the master calls API functions on a slave, the following status codes must 
  * `502 Bad Gateway`
  
     This status is used to indicate an invalid response from the slave device. The following values are defined for the `error` field:
-     * `"invalid-device"` - the device doesn't (properly) implement the qToggle protocol
+     * `"invalid-device"` - the device doesn't (properly) implement the qToggle API
      * `"connection-refused"` - connection refused on specified port
      * `"unreachable"` - the host/network is unreachable or any other network-related error
      * `"other-error"` - any other unexpected error; additional `message` field may provide more details
@@ -254,8 +256,12 @@ A slave device is defined on the master by the following parameters:
  * `admin_password` - the admin access level password `admin` (recommended to be kept as a `sha256` hash)
  * `poll_interval` - the polling interval, in seconds (see [Device Polling](#device-polling)). Valid values range from `0` to `86400`. `0` signifies that polling is disabled
  * `listen` - whether to enable the listening mechanism for this device or not
- 
- 
+
+### Backup & Restore
+
+With regards to the [`GET /backup`](#get-backup) API call, a master device must not list the `/devices` endpoint as an extra endpoint to be backed up. The consumer of a master device should identify that it talks to a master device by the presence of the `"master"` device flag and decide whether it wants to also backup/restore the slave devices or not. When restoring slave devices on a master device, the consumer should use the [`PUT /devices`](#put-devices) API call to this end, right before processing any extra backup endpoints.
+
+
 ## Event Types
 
 ### `slave-device-update`
@@ -346,14 +352,13 @@ Client's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -456,6 +461,73 @@ Device's response:
         }
     ]
 
+#### `PUT /devices`
+
+Replaces the entire slave devices configuration, removing and adding devices as necessary.
+
+This API function requires `admin` access level.
+
+**Request** has the same body format as the one returned by [`GET /devices`](#get-devices).
+
+The device must begin with removal of all slave devices. Then, for each element in the list of devices, which is a dictionary with slave device parameters, the device must add the corresponding slave device, similarly to what a [`POST /devices`](#post-devices) API call would do.
+
+The device must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`. However, any error when creating a slave device (including missing fields) must immediately stop the processing of request and must result in a corresponding erroneous response.
+
+The device should attempt to add multiple slave devices concurrently, instead of waiting for the response of each one.
+
+**Response** has no body.
+
+**Status codes**:
+
+ * `204 No Content` - the API call was successful
+ * `400 Bad Request` - `error` field values:
+    * `"duplicate-device"` - a device with this name or these parameters already exists
+    * `"forbidden"` - authentication/authorization problems
+    * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
+    * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
+
+The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /devices`](#post-devices) combined with those of [`PATCH /devices/{name}`](#patch-devicename). In case of error, the additional `index` field indicates the 0-based position inside the request list that caused the error.
+
+**Example**:
+
+Consumer's request:
+
+    PUT /device HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    [
+        {
+            "enabled": true,
+            "scheme": "http",
+            "host": "192.168.1.4",
+            "port": 80,
+            "path": "/",
+            "poll_interval": 0,
+            "listen_enabled": true
+        },
+        {
+            "enabled": true,
+            "scheme": "http",
+            "host": "192.168.1.9",
+            "port": 8080,
+            "path": "/qtoggle",
+            "poll_interval": 3600,
+            "listen_enabled": false
+        }
+    ]
+
+Device's response:
+
+    HTTP/1.1 204 No Content
+    Connection: close
+
 ### `POST /devices`
 
 Adds a new slave device to this master device.
@@ -505,7 +577,7 @@ Client's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -524,7 +596,6 @@ Device's response:
     HTTP/1.1 201 Created
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -615,7 +686,7 @@ Client's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -627,7 +698,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 ### `DELETE /devices/{name}`
 
@@ -656,13 +726,12 @@ Client's request:
     DELETE /devices/kitchen_device HTTP/1.1
     Host: device.example.com
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 ### `POST /devices/{name}/events`
 
@@ -706,7 +775,7 @@ Client's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 

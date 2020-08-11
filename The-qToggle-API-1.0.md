@@ -72,6 +72,9 @@
     - [Consumer Response](#consumer-response)
     - [Empty Consumer Response](#empty-consumer-response)
     - [Example](#example-1)
+  - [Backup & Restore](backup-restore)
+      - [Backup](#backup)
+      - [Restore](#restore)
   - [API Functions](#api-functions)
     - [Device Management](#device-management)
       - [`GET /device`](#get-device)
@@ -80,10 +83,12 @@
       - [`GET /firmware`](#get-firmware)
       - [`PATCH /firmware`](#patch-firmware)
       - [`GET /access`](#get-access)
+      - [`GET /backup`](#get-backup)
     - [Port Management](#port-management)
       - [`GET /ports`](#get-ports)
-      - [`PATCH /ports/{id}`](#patch-portsid)
+      - [`PUT /ports`](#put-ports)
       - [`POST /ports`](#post-ports)
+      - [`PATCH /ports/{id}`](#patch-portsid)
       - [`DELETE /ports/{id}`](#delete-portsid)
     - [Port Values](#port-values)
       - [`GET /ports/{id}/value`](#get-portsidvalue)
@@ -1197,8 +1202,9 @@ API functions may have additional, specific status codes and/or error code, as m
 The following common HTTP methods are used:
 
  * `GET` requests don't have bodies and don't change anything on the device; they are only used to generate responses that retrieve information
- * `POST` requests carry information in their bodies and are used to create entities on the device
- * `PATCH` requests carry information in their bodies and are used to update entities on the device
+ * `POST` requests carry information in their bodies and are used to create entities on the device (as well as other types of requests with side effect)
+ * `PATCH` requests carry information in their bodies and are used to partially update entities on the device
+ * `PUT` requests carry information in their bodies and are used to fully update entities on the device
  * `DELETE` requests don't have bodies and are used to delete entities on the device
 
 An API function is defined by both the method and the requested path. For example, [`GET /device`](#get-device) and [`PATCH /device`](#patch-device) are two different functions.
@@ -1294,7 +1300,7 @@ The `token` is a JWT token, as defined by RFC 7519, whose header has:
 The following claims are used by a qToggle JWT token:
 
  * `usr` - the username as string, whose presence and value depend on the context
- * `ori` - the token origin: `"device"` for for device-originated tokens and `"consumer"` for consumer-originated tokens
+ * `ori` - the token origin: `"device"` for device-originated tokens and `"consumer"` for consumer-originated tokens
  * `iat` - the current Unix timestamp as integer number, included if real date/time is available
  * `iss` - the issuer of the token, always set to `"qToggle"`
 
@@ -1326,7 +1332,7 @@ Additional specific token validations rules apply to different types of HTTP mes
 
 #### Consumer API Call Request
 
-A consumer API call request is an HTTP request that must be authenticated. An exception is however the [`GET /access`](#get-access) function that can be called without supplying an authorization header.
+A consumer API call request is an HTTP request that must be authenticated. An exception is however the [`GET /access`](#get-access) function that can be called without supplying authorization information.
 
 If the consumer wants to call an API function that requires (at least) a certain access level, it must supply a token including a username having that access level or any higher level, signed with the corresponding password.
 
@@ -1549,7 +1555,7 @@ Device's request indicating that the value of the port named "gpio" just became 
     Host: consumer.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE1MTYyMzkwMjJ9.VDutv2nKyahapDJV_rZfhPKatKczahfq-kuoDZr71K8
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE1MTYyMzkwMjIsIm9yaSI6ImRldmljZSIsImlzcyI6InFUb2dnbGUifQ.NTQZ9QrVXFBv1C3YxqknuzWSQOiS-N0btTk9LhyiQ9A
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     
@@ -1560,6 +1566,7 @@ Device's request indicating that the value of the port named "gpio" just became 
             "value": true
         }
     }
+
 
 ## The Reverse API Calls Mechanism
 
@@ -1638,7 +1645,7 @@ Device's *initial* request:
     Host: consumer.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE1MTYyMzkwMjIsInVzciI6IjYyMWZhM2ZiIn0.oOmIwFPZPkwfeB-bXqgXVfyq1N7qUMMLYw36OFZljXY
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiI2MjFmYTNmYiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiZGV2aWNlIiwiaXNzIjoicVRvZ2dsZSJ9.TZmRujrxubcm57ZW02rWv_jqMF50NgCFVno2av90WjU
     Content-Length: 0
 
 Consumer's response calling the [`PATCH /ports/{id}/value`](#patch-portsidvalue) function:
@@ -1646,7 +1653,7 @@ Consumer's response calling the [`PATCH /ports/{id}/value`](#patch-portsidvalue)
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     Method: PATCH
@@ -1660,9 +1667,51 @@ Device's *answer* request:
     POST /qtoggle/reverse HTTP/1.1
     Host: consumer.example.com
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiI2MjFmYTNmYiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiZGV2aWNlIiwiaXNzIjoicVRvZ2dsZSJ9.TZmRujrxubcm57ZW02rWv_jqMF50NgCFVno2av90WjU
     Status: 204 No Content
     API-Call-Id: 6fb8387c190ab54c
+
+
+# Backup & Restore
+
+### Backup
+
+Backing up the entire configuration of a device should be possible using individual `GET` requests to selected endpoints. The resulted JSON content should be stored in separate properties of a root backup dictionary, in a JSON backup file.
+
+The following standard endpoints should be used for configuration backup:
+
+ * [`GET /device`](#get-device)
+ * [`GET /ports`](#get-ports)
+ * [`GET /webhooks`](#get-webhooks) (where the device supports webhooks)
+ * [`GET /reverse`](#get-reverse) (where the device supports reverse API calls)
+ 
+In addition to these endpoints, a device must implement a [`GET /backup`](#get-backup) API call that indicates extra endpoints that need to be backed up. If the device has no additional endpoints to be backed up, the call will simply return an empty list.
+
+The consumer performing the backup should follow these steps:
+
+ 1. Issue a [`GET /backup`](#get-backup) request to find the extra backup endpoints.
+ 2. Issue separate `GET` requests to the standard endpoints above.
+ 3. Issue separate `GET` requests to all extra backup endpoints.
+ 4. Put together a JSON file with a root dictionary having a property for each backed up endpoint
+
+The backup procedure should stop at first erroneous request, failing to produce a backup file, thus preventing incomplete backups.
+ 
+For each backed up endpoint, the key in the backup JSON file should be the endpoint without the leading `/` slash (e.g. `"device"` for `/device`), while the value should be the response body returned by the respective request.
+
+### Restore
+
+Restoring the entire configuration of a device should be possible using individual `PATCH`/`PUT` requests to selected endpoints; the actual HTTP method used depends on the endpoint. The content used for these requests should be taken from a JSON backup file previously obtained with a [backup](#backup) procedure.
+
+The consumer performing the restore should follow these steps:
+
+ 1. Issue a [`GET /backup`](#get-backup) request to find the extra backup endpoints.
+ 2. Issue separate `PATCH`/`PUT` requests to all extra backup endpoints, according to details obtained at step 1, for each property that is present in the backup file; wait for a device reconnection, if required, after each request; order found at step 1 must be respected.
+ 3. Issue a [`PATCH /device`](#patch-device) request with content from the backup file, if the corresponding key is present; wait for a device reconnection.
+ 4. Issue a [`PUT /ports`](#put-ports) request with content from the backup file, if the corresponding key is present.
+ 5. Issue a [`PATCH /webhooks`](#patch-webhooks) request with content from the backup file, if the corresponding key is present.
+ 6. Issue a [`PATCH /reverse`](#patch-reverse) request with content from the backup file, if the corresponding key is present.
+
+The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer may choose to skip parts of the backup file when restoring data.
 
 
 ## API Functions
@@ -1731,14 +1780,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -1819,7 +1867,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     
@@ -1835,7 +1883,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `POST /reset`
 
@@ -1867,7 +1914,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     
@@ -1879,7 +1926,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `GET /firmware`
 
@@ -1931,14 +1977,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -1992,7 +2037,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     
@@ -2004,7 +2049,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `GET /access`
 
@@ -2032,19 +2076,88 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
     {
         "level": "admin"
+    }
+
+#### `GET /backup`
+
+Returns details about extra endpoints that need to be backed up (and restored), in addition to the standard endpoints, when performing [Backup & Restore](#backup-restore) procedures.
+
+This API function requires `admin` access level.
+
+**Response** has the following body:
+
+    {
+        "endpoints": [
+            {
+                "path": string,
+                "display_name": string,
+                "restore_method": string,
+                "reconnect": boolean
+            },
+            ...
+        ]
+    }
+
+For each extra endpoint that requires backup, the device must return an entry in the endpoints list, with the following details:
+
+ * `path` - the API endpoint path, relative to the API root, e.g. `"/system/configuration"`
+ * `display_name` - a name to be used when displaying the backup section to the user
+ * `restore_method` - the HTTP method to be used for restore: `PATCH` or `PUT`
+ * `reconnect` - whether the restore request will reconnect the device or not
+ 
+If no extra endpoints, besides the standard ones, should be part of a backup/restore procedure, the device must simply return an empty endpoints list.
+
+The order in which these endpoints are supplied will be the order in which an eventual configuration [Restore](#restore) procedure will issue the requests.
+
+**Status codes**:
+
+ * `200 OK` - the API call was successful
+
+**Example**:
+
+Consumer's request:
+
+    GET /backup HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+
+Device's response:
+
+    HTTP/1.1 200 OK
+    Connection: close
+    Cache-Control: no-cache
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    {
+        "endpoints": [
+            {
+                "path": "/peripherals",
+                "display_name": "Peripherals",
+                "restore_method": "PUT",
+                "reconnect": false
+            },
+            {
+                "path": "/system",
+                "display_name": "System Configuration",
+                "restore_method": "PATCH",
+                "reconnect": true
+            }
+        ]
     }
 
 ### Port Management
@@ -2114,14 +2227,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2206,7 +2318,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2219,7 +2331,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `POST /ports`
 
@@ -2277,7 +2388,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2291,7 +2402,6 @@ Device's response:
     HTTP/1.1 201 Created
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2305,6 +2415,88 @@ Device's response:
         "value": false,
         "definitions": {}
     }
+
+#### `PUT /ports`
+
+Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary.
+
+This API function requires `admin` access level.
+
+**Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
+
+The device must begin with removal of all virtual ports. The device must restore all attributes of all ports to the initial state, to the possible extent. Then, for each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
+
+ * ignore the element if it does not contain the `id` field
+ * if it contains the `virtual` field set to `true`, create the port using the rest of supplied field
+ * update modifiable attributes of the corresponding port using the rest of supplied fields
+
+Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding erroneous response.
+
+**Response** has no body.
+
+**Status codes**:
+
+ * `204 No Content` - the API call was successful
+ * `400 Bad Request` - `error` field values:
+    * `"duplicate-port"` - a port with given identifier already exists
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"id"` - the given `id` is invalid
+        * `"type"` - the given `type` is not one of the supported types
+        * `"min"` - the given `min` is not a number
+        * `"max"` - the given `max` is not a number of is less than given `min`
+        * `"step"` - the given `step` is not a number
+        * `"choices"` - the given `choices` is not a list of dictionaries with expected fields or is too long
+    * `"too-many-ports"` - the maximum number of supported virtual ports has been reached
+    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
+ * `502 Bad Gateway` - `error` field values:
+    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
+ * `504 Gateway Timeout` - `error` field values:
+    * `"port-timeout"` - communication with the port timed out
+
+The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field helps identifying which element in supplied list the generated the error.
+
+**Example**:
+
+Consumer's request:
+
+    PUT /ports HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    [
+        {
+            "id": "gpio0",
+            "display_name": "GPIO 0",
+            "enabled": true,
+            "pull_up": true,
+            "debounce": false
+        },
+        {
+            "id": "adc0",
+            "display_name": "Analog-Digital Converter Input 0",
+            "enabled": true,
+            "sampling_interval": 1000
+        },
+        {
+            "id": "vport0",
+            "display_name": "Virtual Port 0",
+            "enabled": true,
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "integer": true
+        }
+    ]
+
+Device's response:
+
+    HTTP/1.1 204 No Content
+    Connection: close
 
 #### `DELETE /ports/{id}`
 
@@ -2337,13 +2529,12 @@ Consumer's request:
     DELETE /devices/kitchen_device HTTP/1.1
     Host: device.example.com
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 ### Port Values
 
@@ -2381,14 +2572,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2436,7 +2626,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
     
@@ -2446,7 +2636,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `PATCH /ports/{id}/sequence`
 
@@ -2503,7 +2692,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2517,7 +2706,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 ### Notifications
 
@@ -2558,14 +2746,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2626,7 +2813,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2646,7 +2833,6 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
 
 #### `GET /listen`
 
@@ -2698,14 +2884,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2757,14 +2942,13 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
     HTTP/1.1 200 OK
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2822,7 +3006,7 @@ Consumer's request:
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMn0.l2uO5g3viMWLQu2s7KJ0zZI5Cn-Cpk5i7am9vv2JcJ0
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
@@ -2841,4 +3025,3 @@ Device's response:
 
     HTTP/1.1 204 No Content
     Connection: close
-    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyM30.If1_Cu-WRZ3qzICahiA5flU7o4lR1RGMhF9HYeBHpKM
