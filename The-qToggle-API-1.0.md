@@ -83,7 +83,7 @@
       - [`GET /firmware`](#get-firmware)
       - [`PATCH /firmware`](#patch-firmware)
       - [`GET /access`](#get-access)
-      - [`GET /backup`](#get-backup)
+      - [`GET /backup/endpoints`](#get-backupendpoints)
     - [Port Management](#port-management)
       - [`GET /ports`](#get-ports)
       - [`PUT /ports`](#put-ports)
@@ -281,6 +281,7 @@ The following flags are defined:
 
  * `"expressions"` indicates whether the optional [Expressions](#expressions) are supported or not.
  * `"firmware"` indicates whether the optional firmware update is supported or not.
+ * `"backup"` indicates whether the optional [Backup & Restore](#backup-restore) mechanism is supported or not.
  * `"listen"` indicates whether the optional [Listening](#listening) mechanism is supported or not.
  * `"reverse"` indicates whether the optional [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) is supported or not.
  * `"sequences"` indicates whether the optional value sequences are supported or not.
@@ -1672,7 +1673,7 @@ Device's *answer* request:
     API-Call-Id: 6fb8387c190ab54c
 
 
-# Backup & Restore
+## Backup & Restore
 
 ### Backup
 
@@ -1685,11 +1686,11 @@ The following standard endpoints should be used for configuration backup:
  * [`GET /webhooks`](#get-webhooks) (where the device supports webhooks)
  * [`GET /reverse`](#get-reverse) (where the device supports reverse API calls)
  
-In addition to these endpoints, a device must implement a [`GET /backup`](#get-backup) API call that indicates extra endpoints that need to be backed up. If the device has no additional endpoints to be backed up, the call will simply return an empty list.
+In addition to these endpoints, a device may implement a [`GET /backup/endpoints`](#get-backupendpoints) API call that indicates extra endpoints that need to be backed up. Devices implementing this endpoint must add `"backup"` to their flags.
 
 The consumer performing the backup should follow these steps:
 
- 1. Issue a [`GET /backup`](#get-backup) request to find the extra backup endpoints.
+ 1. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints, if device exposes `"backup"` flag.
  2. Issue separate `GET` requests to the standard endpoints above.
  3. Issue separate `GET` requests to all extra backup endpoints.
  4. Put together a JSON file with a root dictionary having a property for each backed up endpoint
@@ -1704,14 +1705,14 @@ Restoring the entire configuration of a device should be possible using individu
 
 The consumer performing the restore should follow these steps:
 
- 1. Issue a [`GET /backup`](#get-backup) request to find the extra backup endpoints.
+ 1. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints, if device exposes `"backup"` flag.
  2. Issue separate `PATCH`/`PUT` requests to all extra backup endpoints, according to details obtained at step 1, for each property that is present in the backup file; wait for a device reconnection, if required, after each request; order found at step 1 must be respected.
  3. Issue a [`PATCH /device`](#patch-device) request with content from the backup file, if the corresponding key is present; wait for a device reconnection.
  4. Issue a [`PUT /ports`](#put-ports) request with content from the backup file, if the corresponding key is present.
  5. Issue a [`PATCH /webhooks`](#patch-webhooks) request with content from the backup file, if the corresponding key is present.
  6. Issue a [`PATCH /reverse`](#patch-reverse) request with content from the backup file, if the corresponding key is present.
 
-The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer may choose to skip parts of the backup file when restoring data.
+The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer may choose to skip parts of the backup file when restoring data. The consumer should use the [`POST /reset`](#post-reset) API call to reset the device at then end of the restore procedure.
 
 
 ## API Functions
@@ -2090,25 +2091,25 @@ Device's response:
         "level": "admin"
     }
 
-#### `GET /backup`
+#### `GET /backup/endpoints`
 
 Returns details about extra endpoints that need to be backed up (and restored), in addition to the standard endpoints, when performing [Backup & Restore](#backup-restore) procedures.
+
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
 
 This API function requires `admin` access level.
 
 **Response** has the following body:
 
-    {
-        "endpoints": [
-            {
-                "path": string,
-                "display_name": string,
-                "restore_method": string,
-                "reconnect": boolean
-            },
-            ...
-        ]
-    }
+    [
+        {
+            "path": string,
+            "display_name": string,
+            "restore_method": string,
+            "reconnect": boolean
+        },
+        ...
+    ]
 
 For each extra endpoint that requires backup, the device must return an entry in the endpoints list, with the following details:
 
@@ -2129,7 +2130,7 @@ The order in which these endpoints are supplied will be the order in which an ev
 
 Consumer's request:
 
-    GET /backup HTTP/1.1
+    GET /backup/endpoints HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
@@ -2143,22 +2144,20 @@ Device's response:
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
-    {
-        "endpoints": [
-            {
-                "path": "/peripherals",
-                "display_name": "Peripherals",
-                "restore_method": "PUT",
-                "reconnect": false
-            },
-            {
-                "path": "/system",
-                "display_name": "System Configuration",
-                "restore_method": "PATCH",
-                "reconnect": true
-            }
-        ]
-    }
+    [
+        {
+            "path": "/peripherals",
+            "display_name": "Peripherals",
+            "restore_method": "PUT",
+            "reconnect": false
+        },
+        {
+            "path": "/system",
+            "display_name": "System Configuration",
+            "restore_method": "PATCH",
+            "reconnect": true
+        }
+    ]
 
 ### Port Management
 
@@ -2420,6 +2419,8 @@ Device's response:
 
 Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary.
 
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
+
 This API function requires `admin` access level.
 
 **Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
@@ -2427,33 +2428,20 @@ This API function requires `admin` access level.
 The device must begin with removal of all virtual ports. The device must restore all attributes of all ports to the initial state, to the possible extent. Then, for each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
 
  * ignore the element if it does not contain the `id` field
- * if it contains the `virtual` field set to `true`, create the port using the rest of supplied field
+ * if it contains the `virtual` field set to `true`, create the port using the rest of supplied fields (if device supports virtual ports)
  * update modifiable attributes of the corresponding port using the rest of supplied fields
 
-Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding erroneous response.
+Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response. The `value` field, if present, should be used to update the port value.
+
+Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform clients about the changes.
 
 **Response** has no body.
 
 **Status codes**:
 
  * `204 No Content` - the API call was successful
- * `400 Bad Request` - `error` field values:
-    * `"duplicate-port"` - a port with given identifier already exists
-    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
-        * `"id"` - the given `id` is invalid
-        * `"type"` - the given `type` is not one of the supported types
-        * `"min"` - the given `min` is not a number
-        * `"max"` - the given `max` is not a number of is less than given `min`
-        * `"step"` - the given `step` is not a number
-        * `"choices"` - the given `choices` is not a list of dictionaries with expected fields or is too long
-    * `"too-many-ports"` - the maximum number of supported virtual ports has been reached
-    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
- * `502 Bad Gateway` - `error` field values:
-    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
- * `504 Gateway Timeout` - `error` field values:
-    * `"port-timeout"` - communication with the port timed out
 
-The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field helps identifying which element in supplied list the generated the error.
+The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
 
 **Example**:
 
