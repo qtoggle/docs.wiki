@@ -72,7 +72,7 @@
     - [Consumer Response](#consumer-response)
     - [Empty Consumer Response](#empty-consumer-response)
     - [Example](#example-1)
-  - [Backup & Restore](backup-restore)
+  - [Backup & Restore](backup--restore)
       - [Backup](#backup)
       - [Restore](#restore)
   - [API Functions](#api-functions)
@@ -281,7 +281,7 @@ The following flags are defined:
 
  * `"expressions"` indicates whether the optional [Expressions](#expressions) are supported or not.
  * `"firmware"` indicates whether the optional firmware update is supported or not.
- * `"backup"` indicates whether the optional [Backup & Restore](#backup-restore) mechanism is supported or not.
+ * `"backup"` indicates whether the optional [Backup & Restore](#backup--restore) mechanism is supported or not.
  * `"listen"` indicates whether the optional [Listening](#listening) mechanism is supported or not.
  * `"reverse"` indicates whether the optional [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) is supported or not.
  * `"sequences"` indicates whether the optional value sequences are supported or not.
@@ -2093,7 +2093,7 @@ Device's response:
 
 #### `GET /backup/endpoints`
 
-Returns details about extra endpoints that need to be backed up (and restored), in addition to the standard endpoints, when performing [Backup & Restore](#backup-restore) procedures.
+Returns details about extra endpoints that need to be backed up (and restored), in addition to the standard endpoints, when performing [Backup & Restore](#backup--restore) procedures.
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
 
