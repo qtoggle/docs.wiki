@@ -23,7 +23,7 @@
       - [Offline Devices Provisioning](#offline-devices-provisioning)
     - [Device Names](#device-names)
     - [Slave Parameters](#slave-parameters)
-    - [Backup & Restore](#backup-restore)
+    - [Backup & Restore](#backup--restore)
   - [Event Types](#event-types)
     - [`slave-device-update`](#slave-device-update)
     - [`slave-device-add`](#slave-device-add)
@@ -78,7 +78,7 @@ When the master calls API functions on a slave, the following status codes must 
 
 All API requests made to master at locations starting with `/devices/{name}/forward`, with some exceptions listed below, must be synchronously forwarded to the device named `name`, to the corresponding API function path. In fact, the master should act as an HTTP proxy for the slave devices. For example, `GET /device/mydev1/forward/device` on master should be equivalent to a call to `GET /device` on the slave named `mydev1`.
 
-For offline devices, requests to `/devices/{name}/forward/device`, `/devices/{name}/forward/webhooks` and `/devices/{name}/forward/reverse` must be intercepted by the master. In these cases, when receiving `GET` requests to these paths, the master must use cached values to provide a response to the client, if all cached field values are available. Upon receiving a `PATCH` request to these paths, the master must update the cached values accordingly and mark the changes for [Offline Devices Provisioning](#offline-devices-provisioning).
+For offline devices, requests to `/devices/{name}/forward/device`, `/devices/{name}/forward/webhooks` and `/devices/{name}/forward/reverse` must be intercepted by the master. In these cases, when receiving `GET` requests to these paths, the master must use cached values to provide a response to the consumer, if all cached field values are available. Upon receiving a `PATCH` request to these paths, the master must update the cached values accordingly and mark the changes for [Offline Devices Provisioning](#offline-devices-provisioning).
 
 Requests to unknown (unregistered) slave devices must be responded with a `404 Not Found` and an `error` field set to `"no-such-device"`.
 
@@ -259,7 +259,9 @@ A slave device is defined on the master by the following parameters:
 
 ### Backup & Restore
 
-With regards to the [`GET /backup`](#get-backup) API call, a master device must not list the `/devices` endpoint as an extra endpoint to be backed up. The consumer of a master device should identify that it talks to a master device by the presence of the `"master"` device flag and decide whether it wants to also backup/restore the slave devices or not. When restoring slave devices on a master device, the consumer should use the [`PUT /devices`](#put-devices) API call to this end, right before processing any extra backup endpoints.
+To restore slave devices on a master device, the consumer should use the [`PUT /devices`](#put-devices) API call to this end, right before processing any extra backup endpoints.
+
+With regards to the `GET /backup/endpoints` API call, a master device must not list the `/devices` endpoint as an extra endpoint to be backed up. The consumer of a master device should identify that it talks to a master device by the presence of the `"master"` device flag and decide whether it wants to also backup/restore the slave devices or not.
 
 
 ## Event Types
@@ -282,7 +284,7 @@ This event type requires `admin` access level.
 
 ### `slave-device-add`
 
-A `slave-device-add` event is triggered by the master when a new slave device has been added using [`POST /devices`](#post-devices). This event might be triggered by a master device at startup, when loading slaves; for slaves that are already present on a client, the client should handle `slave-device-add` events just like a `slave-device-update` event.
+A `slave-device-add` event is triggered by the master when a new slave device has been added using [`POST /devices`](#post-devices). This event might be triggered by a master device at startup, when loading slaves; for slaves that are already known to a consumer, the consumer should handle `slave-device-add` events just like a `slave-device-update` event.
 
 This event has the same parameters as an element of the list returned  by the [`GET /devices`](#get-devices) API function call.
 
@@ -301,7 +303,7 @@ This event type requires `admin` access level.
 
 ## API Functions
 
-All valid API requests made to URIs starting with `/devices/{name}/forward` must be forwarded synchronously to the slave device with the given `name`. The response must be relayed back to the client.
+All valid API requests made to URIs starting with `/devices/{name}/forward` must be forwarded synchronously to the slave device with the given `name`. The response must be relayed back to the consumer.
 
 ### `GET /devices`
 
@@ -346,7 +348,7 @@ The response body may contain JSON References.
  
 **Example**:
 
-Client's request:
+Consumer's request:
 
     GET /devices HTTP/1.1
     Host: device.example.com
@@ -469,24 +471,19 @@ This API function requires `admin` access level.
 
 **Request** has the same body format as the one returned by [`GET /devices`](#get-devices).
 
-The device must begin with removal of all slave devices. Then, for each element in the list of devices, which is a dictionary with slave device parameters, the device must add the corresponding slave device, similarly to what a [`POST /devices`](#post-devices) API call would do.
+The master must begin by removing all slave devices. Then, for each element in the list of devices, which is a dictionary with slave device parameters, the master must add the corresponding slave device, similarly to what a [`POST /devices`](#post-devices) API call would do.
 
-The device must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`. However, any error when creating a slave device (including missing fields) must immediately stop the processing of request and must result in a corresponding erroneous response.
+The master must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`. However, any error when creating a slave device (including missing fields) must immediately stop the processing of the request and must result in a corresponding error response.
 
-The device should attempt to add multiple slave devices concurrently, instead of waiting for the response of each one.
+Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
+
+The device may attempt to add multiple slave devices concurrently, instead of waiting for the response of each one, thus reducing the total amount of time needed for the entire request.
 
 **Response** has no body.
 
 **Status codes**:
 
  * `204 No Content` - the API call was successful
- * `400 Bad Request` - `error` field values:
-    * `"duplicate-device"` - a device with this name or these parameters already exists
-    * `"forbidden"` - authentication/authorization problems
-    * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
-    * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
-    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
-        * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
 
 The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /devices`](#post-devices) combined with those of [`PATCH /devices/{name}`](#patch-devicename). In case of error, the additional `index` field indicates the 0-based position inside the request list that caused the error.
 
@@ -571,7 +568,7 @@ The response body may contain JSON References.
 
 **Example**:
 
-Client's request:
+Consumer's request:
 
     POST /devices HTTP/1.1
     Host: device.example.com
@@ -680,7 +677,7 @@ For more details on the meaning of each field, see [Parameters](#parameters).
 
 **Example**:
 
-Client's request:
+Consumer's request:
 
     PATCH /devices/kitchen_device HTTP/1.1
     Host: device.example.com
@@ -721,7 +718,7 @@ This API function requires `admin` access level.
 
 **Example**:
 
-Client's request:
+Consumer's request:
 
     DELETE /devices/kitchen_device HTTP/1.1
     Host: device.example.com
@@ -769,7 +766,7 @@ The request body may contain JSON References.
 
 **Example**:
 
-Client's request:
+Consumer's request:
 
     POST /devices/kitchen_device/events HTTP/1.1
     Host: device.example.com

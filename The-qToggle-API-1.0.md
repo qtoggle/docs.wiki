@@ -1436,7 +1436,7 @@ This event type requires at least `viewonly` access level.
 
 #### `port-add`
 
-A `port-add` event is triggered a port is added to the device. This event might be triggered by a device at startup, when loading ports; for ports that are already present, clients should handle `port-add` events just like a `port-update` event.
+A `port-add` event is triggered a port is added to the device. This event might be triggered by a device at startup, when loading ports; for ports that are already present, consumers should handle `port-add` events just like a `port-update` event.
  
 This event has the same parameters as one of the list elements in the response of the [`GET /ports`](#get-ports) API function call.
 
@@ -2435,7 +2435,7 @@ The device must begin with removal of all virtual ports. The device must restore
 
 Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response. The `value` field, if present, should be used to update the port value.
 
-Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform clients about the changes.
+Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
 **Response** has no body.
 
