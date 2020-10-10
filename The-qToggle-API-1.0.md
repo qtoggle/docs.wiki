@@ -72,7 +72,7 @@
     - [Consumer Response](#consumer-response)
     - [Empty Consumer Response](#empty-consumer-response)
     - [Example](#example-1)
-  - [Backup & Restore](backup--restore)
+  - [Backup & Restore](#backup--restore)
       - [Backup](#backup)
       - [Restore](#restore)
   - [API Functions](#api-functions)
