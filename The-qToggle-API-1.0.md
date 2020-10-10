@@ -1712,7 +1712,9 @@ The consumer performing the restore should follow these steps:
  5. Issue a [`PATCH /webhooks`](#patch-webhooks) request with content from the backup file, if the corresponding key is present.
  6. Issue a [`PATCH /reverse`](#patch-reverse) request with content from the backup file, if the corresponding key is present.
 
-The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer may choose to skip parts of the backup file when restoring data. The consumer should use the [`POST /reset`](#post-reset) API call to reset the device at then end of the restore procedure.
+The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer should use the [`POST /reset`](#post-reset) API call to reset the device at then end of the restore procedure.
+
+The consumer may choose to skip parts of the backup file when restoring data. The consumer could skip entire sections or could choose to skip certain device or port attributes. In fact the consumer should prevent changing network parameters (such as Wi-Fi or IP) when restoring a configuration.
 
 
 ## API Functions
