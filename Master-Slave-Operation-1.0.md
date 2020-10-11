@@ -261,7 +261,7 @@ A slave device is defined on the master by the following parameters:
 
 To restore slave devices on a master device, the consumer should use the [`PUT /devices`](#put-devices) API call to this end, right before processing any extra backup endpoints.
 
-With regards to the `GET /backup/endpoints` API call, a master device must not list the `/devices` endpoint as an extra endpoint to be backed up. The consumer of a master device should identify that it talks to a master device by the presence of the `"master"` device flag and decide whether it wants to also backup/restore the slave devices or not.
+With regards to the `GET /backup/endpoints` API call, a master device must not list the `/devices` endpoint as an extra endpoint to be backed up. The consumer of a master device should identify that it talks to a master device by the presence of the `"master"` device flag and decide whether it wants to also backup/restore the slave devices or not. Restoring `/devices` must take place before `/ports`, given that the ports backup section may contain master-specific attributes corresponding to slave ports.
 
 
 ## Event Types
