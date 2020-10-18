@@ -9,7 +9,7 @@
         - [`expression`](#expression)
         - [`online`](#online)
         - [`last_sync`](#last_sync)
-        - [`validity`](#validity)
+        - [`expires`](#expires)
         - [`provisioning`](#provisioning)
       - [Expressions](#expressions)
       - [Sequences](#sequences)
@@ -126,7 +126,7 @@ The master should not generate `port-update` events when `last_sync` changes, si
 
 This `number` attribute is not modifiable.
 
-##### `validity`
+##### `expires`
 
 The `expires` attribute must be exposed by master and represents the number of seconds after which a port value is considered expired. The special `0` value signifies that the port value never expires, and should be used as a default by the master.
 
@@ -325,6 +325,7 @@ This API function requires `admin` access level.
             "host": string,
             "port": number,
             "path": string,
+            "admin_password_hash": string,
             "poll_interval": number,
             "listen_enabled": boolean,
             "online": boolean,
@@ -341,6 +342,7 @@ Each record in the list represents a slave device.
  * `last_sync` represents the moment, expressed as seconds since Epoch, of the last successful communication with the slave device; if no communication has been done, this must be `0`
  * `provisioning` - is a list of attribute names and other parameters that are marked for provisioning (see [Offline Devices Provisioning](#offline-device-provisioning))
  * `attrs` represents the cached slave device attributes, as returned by the `GET /device` API call
+ * `admin_password_hash` represents the `sha256` lowercase hex digest of the device's admin password
 
 For the rest of the fields, see [Parameters](#parameters).
 
@@ -376,6 +378,7 @@ Device's response:
             "host": "192.168.1.4",
             "port": 80,
             "path": "/",
+            "admin_password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
             "poll_interval": 0,
             "listen_enabled": true,
             "online": true,
@@ -424,6 +427,7 @@ Device's response:
             "host": "192.168.1.9",
             "port": 8080,
             "path": "/qtoggle",
+            "admin_password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
             "poll_interval": 3600,
             "listen_enabled": false,
             "online": false,
@@ -477,7 +481,7 @@ This API function requires `admin` access level.
 
 The master must begin by removing all slave devices. Then, for each element in the list of devices, which is a dictionary with slave device parameters, the master must add the corresponding slave device, similarly to what a [`POST /devices`](#post-devices) API call would do.
 
-The master must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`. However, any error when creating a slave device (including missing fields) must immediately stop the processing of the request and must result in a corresponding error response.
+The master must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`; `enabled` field should be honored. However, any error when creating a slave device (including missing fields) must immediately stop the processing of the request and must result in a corresponding error response.
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
@@ -510,6 +514,7 @@ Consumer's request:
             "host": "192.168.1.4",
             "port": 80,
             "path": "/",
+            "admin_password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
             "poll_interval": 0,
             "listen_enabled": true
         },
@@ -519,6 +524,7 @@ Consumer's request:
             "host": "192.168.1.9",
             "port": 8080,
             "path": "/qtoggle",
+            "admin_password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
             "poll_interval": 3600,
             "listen_enabled": false
         }
@@ -607,6 +613,7 @@ Device's response:
         "host": "192.168.1.4",
         "port": 80,
         "path": "/",
+        "admin_password_hash": "937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244",
         "poll_interval": 0,
         "listen_enabled": true,
         "online": true,

@@ -1697,7 +1697,7 @@ The consumer performing the backup should follow these steps:
 
 The backup procedure should stop at first erroneous request, failing to produce a backup file, thus preventing incomplete backups.
  
-For each backed up endpoint, the key in the backup JSON file should be the endpoint without the leading `/` slash (e.g. `"device"` for `/device`), while the value should be the response body returned by the respective request.
+For each backed up endpoint, the key in the backup JSON file should be the endpoint without the leading `/` slash (e.g. `"device"` for `/device`); any non-alpha-numeric characters (including intermediate `/` slashes) should be replaced with an `_` underscore. The value should be the response body returned by the respective request.
 
 ### Restore
 
