@@ -78,6 +78,7 @@
   - [API Functions](#api-functions)
     - [Device Management](#device-management)
       - [`GET /device`](#get-device)
+      - [`PUT /device`](#put-device)
       - [`PATCH /device`](#patch-device)
       - [`POST /reset`](#post-reset)
       - [`GET /firmware`](#get-firmware)
@@ -96,11 +97,11 @@
       - [`PATCH /ports/{id}/sequence`](#patch-portsidsequence)
     - [Notifications](#notifications-1)
       - [`GET /webhooks`](#get-webhooks)
-      - [`PATCH /webhooks`](#patch-webhooks)
+      - [`PUT /webhooks`](#put-webhooks)
       - [`GET /listen`](#get-listen)
     - [Reverse API Calls](#reverse-api-calls)
       - [`GET /reverse`](#get-reverse)
-      - [`PATCH /reverse`](#patch-reverse)
+      - [`PUT /reverse`](#put-reverse)
 
 ---
 
@@ -1512,7 +1513,7 @@ Only one consumer per device can be configured to receive webhooks notifications
 The corresponding API functions are:
 
  * [`GET /webhooks`](#get-webhooks)
- * [`PATCH /webhooks`](#patch-webhooks)
+ * [`PUT /webhooks`](#put-webhooks)
 
 #### Parameters
 
@@ -1576,7 +1577,7 @@ The reverse API calls mechanism is an optional functionality that allows calling
 The corresponding API functions are:
 
  * [`GET /reverse`](#get-reverse)
- * [`PATCH /reverse`](#patch-reverse)
+ * [`PUT /reverse`](#put-reverse)
 
 When called through a reverse HTTP connection, the [`GET /listen`](#get-listen) API function must be rejected with `404 Not Found` and an error set to of `"no-such-function"`.
 
@@ -1588,7 +1589,7 @@ The parameters required for the reverse API call are:
  * `host` is the consumer's host (HTTP server in this case); this can be either an IP address or a domain name.
  * `port` is the consumer's TCP port.
  * `path` is the path to request (including any fixed query arguments).
- * `device_id` is a (normally unique) device identifier shared between the consumer and the device, used to build the [Authorization Token](#authorization-token).
+ * `device_id` is a (normally unique) device identifier shared between the consumer and the device, used to build the [Authorization Token](#authorization-token); field name [restrictions](#limits-and-restrictions) apply to this field.
  * `password` is a password string shared between the consumer and the device, used to build the [Authorization Token](#authorization-token).
  * `timeout` specifies the timeout in seconds to wait for a response from the consumer. Valid values range from `1` to `3600`.
 
@@ -1686,7 +1687,7 @@ The following standard endpoints should be used for configuration backup:
  * [`GET /webhooks`](#get-webhooks) (where the device supports webhooks)
  * [`GET /reverse`](#get-reverse) (where the device supports reverse API calls)
  
-In addition to these endpoints, a device may implement a [`GET /backup/endpoints`](#get-backupendpoints) API call that indicates extra endpoints that need to be backed up. Devices implementing this endpoint must add `"backup"` to their flags.
+In addition to these endpoints, a device may implement a [`GET /backup/endpoints`](#get-backupendpoints) API call that indicates extra endpoints that need to be backed up. Devices exposing the `"backup"` flag must implement this API call.
 
 The consumer performing the backup should follow these steps:
 
@@ -1703,14 +1704,20 @@ For each backed up endpoint, the key in the backup JSON file should be the endpo
 
 Restoring the entire configuration of a device should be possible using individual `PATCH`/`PUT` requests to selected endpoints; the actual HTTP method used depends on the endpoint. The content used for these requests should be taken from a JSON backup file previously obtained with a [backup](#backup) procedure.
 
-The consumer performing the restore should follow these steps:
+For a device that exposes the `"backup"` flag, the consumer performing the restore should follow these steps:
 
- 1. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints, if device exposes `"backup"` flag.
- 2. Issue separate `PATCH`/`PUT` requests to all extra backup endpoints, according to details obtained at step 1, for each property that is present in the backup file; wait for a device reconnection, if required, after each request; order found at step 1 must be respected.
- 3. Issue a [`PATCH /device`](#patch-device) request with content from the backup file, if the corresponding key is present; wait for a device reconnection.
- 4. Issue a [`PUT /ports`](#put-ports) request with content from the backup file, if the corresponding key is present.
- 5. Issue a [`PATCH /webhooks`](#patch-webhooks) request with content from the backup file, if the corresponding key is present.
- 6. Issue a [`PATCH /reverse`](#patch-reverse) request with content from the backup file, if the corresponding key is present.
+ 1. Consider the following standard, backup-specific endpoints:
+ 
+    * [`PUT /device`](#put-device) with `order` 10
+    * [`PUT /ports`](#put-ports) with `order` 20
+    * [`PUT /webhooks`](#put-webhooks) with `order` 30
+    * [`PUT /reverse`](#put-reverse) with `order` 40
+ 
+ 2. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints.
+ 3. Sort all gathered endpoints by their order, ascending.
+ 4. Issue separate `PATCH`/`PUT` requests to all gathered endpoints that have a corresponding property present in the backup file, using the data supplied in the backup file; requests order found above must be respected.
+
+For devices that don't expose the `"backup"` flag, the consumer may attempt to restore the configuration by selectively supplying only modifiable device and port attributes using the corresponding standard endpoints `PATCH /device` and `PATCH /ports/{id}`. Similarly, it should use `PUT /webhooks` and `PUT /reverse` to restore webhooks and reverse API calls configuration.
 
 The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer should use the [`POST /reset`](#post-reset) API call to reset the device at then end of the restore procedure.
 
@@ -1834,6 +1841,55 @@ Device's response:
             }
         }
     }
+
+#### `PUT /device`
+
+Replaces the entire device configuration. Device must prevent resetting/rebooting/reconnecting as a consequence to updating device attributes, regardless of any attribute with `reconnect` field set.
+
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
+
+This API function requires `admin` access level.
+
+**Request** has the same body format as the one returned by [`GET /device`](#get-device).
+
+The device must first restore all device attributes to the initial state, to the possible extent. Then, the device must update all modifiable attributes for which values have been supplied.
+
+Any field that does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+
+In addition to the available device attributes, the device should also consider the following password fields: `admin_password_hash`, `normal_password_hash` and `viewonly_password_hash`, representing the `sha256` lowercase hex digest of their respective passwords. For each of them, if present, the device should update the internal password hash, assuming that hashes are kept instead of clear-text passwords.
+
+**Response** has no body.
+
+**Status codes**:
+
+ * `204 No Content` - the API call was successful
+
+The possible status codes in case of an error are the status codes of [`PATCH /device`](#patch-device).
+
+**Example**:
+
+Consumer's request:
+
+    PUT /device HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    {
+        "name": "lamp1",
+        "display_name": "First lamp switch device",
+        "admin_password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
+        "frequency": "40",
+        "sleep_timeout": "300"
+    }
+
+Device's response:
+
+    HTTP/1.1 204 No Content
+    Connection: close
 
 #### `PATCH /device`
 
@@ -2108,7 +2164,7 @@ This API function requires `admin` access level.
             "path": string,
             "display_name": string,
             "restore_method": string,
-            "reconnect": boolean
+            "order": number
         },
         ...
     ]
@@ -2118,11 +2174,9 @@ For each extra endpoint that requires backup, the device must return an entry in
  * `path` - the API endpoint path, relative to the API root, e.g. `"/system/configuration"`
  * `display_name` - a name to be used when displaying the backup section to the user
  * `restore_method` - the HTTP method to be used for restore: `PATCH` or `PUT`
- * `reconnect` - whether the restore request will reconnect the device or not
+ * `order` - the order in the list of requests performed during a [Restore](#restore) procedure
  
-If no extra endpoints, besides the standard ones, should be part of a backup/restore procedure, the device must simply return an empty endpoints list.
-
-The order in which these endpoints are supplied will be the order in which an eventual configuration [Restore](#restore) procedure will issue the requests.
+If no extra endpoints, besides the standard ones, should be part of a backup/restore procedure, the device must simply return an empty list.
 
 **Status codes**:
 
@@ -2151,13 +2205,13 @@ Device's response:
             "path": "/peripherals",
             "display_name": "Peripherals",
             "restore_method": "PUT",
-            "reconnect": false
+            "order": 5
         },
         {
             "path": "/system",
             "display_name": "System Configuration",
             "restore_method": "PATCH",
-            "reconnect": true
+            "order": 65
         }
     ]
 
@@ -2419,7 +2473,7 @@ Device's response:
 
 #### `PUT /ports`
 
-Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary.
+Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary. Device must prevent resetting/rebooting/reconnecting as a consequence to updating port attributes, regardless of any attribute with `reconnect` field set.
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
 
@@ -2757,7 +2811,7 @@ Device's response:
         "retries": 3
     }
 
-#### `PATCH /webhooks`
+#### `PUT /webhooks`
 
 Configures the webhooks settings.
 
@@ -2765,25 +2819,9 @@ This is an optional API function and may not be available in all implementations
 
 This API function requires `admin` access level.
 
-**Request** has the following body:
+**Request** has the same body as the response of [`GET /webhooks`](#get-webhooks).
 
-    {
-        "enabled": boolean,
-        "scheme": string,
-        "host": string,
-        "port": number,
-        "path": string,
-        "password": string,
-        "events": string,
-        "timeout": number,
-        "retries": number
-    }
-
-All fields are optional. Only the specified fields will be updated.
-
- * `enabled` indicates whether webhooks notifications should be enabled or not. Upon trying to set this field to `true`, if one of the parameters is missing or invalid, the device must reject the request.
-
-For the rest of the fields, see [Webhooks](#webhooks).
+All fields are mandatory; see [Webhooks](#webhooks) for details and meaning of each of the field. The fields `host` and `path` may be empty, but only when `enabled` is `false`.
 
 **Response** has no body.
 
@@ -2792,14 +2830,19 @@ For the rest of the fields, see [Webhooks](#webhooks).
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
-        * `"scheme"` - the given scheme is not supported
+        * `"scheme"` - the given `scheme` is not supported
+        * `"host"` - the given `host` is non-empty and is not a valid hostname, domain name or IP address, or is empty and `enabled` is `true`
+        * `"port"` - the given `port` is not a number between `1` and `65535`
+        * `"path"` - the given `path` is empty and `enabled` is `true`
         * `"events"` - the `events` field is not a list or contains an unknown event type
+        * `"timeout"` - the given `timeout` is not a number between `1` and `3600`
+        * `"retries"` - the given `retires` field is not a number between `0` and `10`
 
 **Example**:
 
 Consumer's request:
 
-    PATCH /webhooks HTTP/1.1
+    PUT /webhooks HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
@@ -2952,7 +2995,7 @@ Device's response:
         "timeout": 60
     }
 
-#### `PATCH /reverse`
+#### `PUT /reverse`
 
 Configures the reverse API call mechanism.
 
@@ -2960,24 +3003,9 @@ This is an optional API function and may not be available in all implementations
 
 This API function requires `admin` access level.
 
-**Request** has the following body:
+**Request** has the same body as the response of [`GET /webhooks`](#get-webhooks).
 
-    {
-        "enabled": boolean,
-        "scheme": string,
-        "host": string,
-        "port": number,
-        "path" string,
-        "device_id": string,
-        "password": string,
-        "timeout": number
-    }
-
-All the fields are optional. Only the specified fields are updated.
-
- * `enabled` indicates whether reverse API calls should be enabled or not. Upon trying to set this field to `true`, if one of the parameters is missing or invalid, the device must reject the request.
-
-For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism).
+All fields are mandatory; see [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) for details and meaning of each field. The fields `host`, `path` and `device_id` may be empty, but only when `enabled` is `false`.
 
 **Response** has no body.
 
@@ -2986,13 +3014,18 @@ For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-rever
  * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
-        * `"scheme"` - the given scheme is not supported
+        * `"scheme"` - the given `scheme` is not supported
+        * `"host"` - the given `host` is non-empty and is not a valid hostname, domain name or IP address, or is empty and `enabled` is `true`
+        * `"port"` - the given `port` is not a number between `1` and `65535`
+        * `"path"` - the given `path` is empty and `enabled` is `true`
+        * `"device_id"` - the given `device_id` field does not follow the field name [restrictions](#limits-and-restrictions), or is empty and `enabled` is `true`
+        * `"timeout"` - the given `timeout` is not a number between `1` and `3600`
 
 **Example**:
 
 Consumer's request:
 
-    PATCH /reverse HTTP/1.1
+    PUT /reverse HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
