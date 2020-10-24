@@ -1856,7 +1856,7 @@ The device must first restore all device attributes to the initial state, to the
 
 Any field that does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
-In addition to the available device attributes, the device should also consider the following password fields: `admin_password_hash`, `normal_password_hash` and `viewonly_password_hash`, representing the `sha256` lowercase hex digest of their respective passwords. For each of them, if present, the device should update the internal password hash, assuming that hashes are kept instead of clear-text passwords.
+Values supplied for password attributes `admin_password`, `normal_password` and `viewonly_password` must be ignored. Nevertheless, the device should consider the following password fields instead: `admin_password_hash`, `normal_password_hash` and `viewonly_password_hash`, representing the `sha256` lowercase hex digest of their respective passwords. For each of them, if present, the device should update the internal password hash, assuming that hashes are kept instead of clear-text passwords.
 
 **Response** has no body.
 
