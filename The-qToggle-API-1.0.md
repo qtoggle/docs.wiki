@@ -1852,9 +1852,9 @@ This API function requires `admin` access level.
 
 **Request** has the same body format as the one returned by [`GET /device`](#get-device).
 
-The device must first restore all device attributes to the initial state, to the possible extent; network-related attributes should be excluded from resetting to initial state. Then, the device must update all modifiable attributes for which values have been supplied.
+The device must first restore all device attributes to the initial state, to the possible extent; password attributes and network-related attributes should be excluded from resetting to initial state.
 
-Any field that does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+The device must then update all modifiable attributes for which values have been supplied, with a few exceptions noted below. Any field that does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
 Values supplied for password attributes `admin_password`, `normal_password` and `viewonly_password` must be ignored. Nevertheless, the device should consider the following password fields instead: `admin_password_hash`, `normal_password_hash` and `viewonly_password_hash`, representing the `sha256` lowercase hex digest of their respective passwords. For each of them, if present, the device should update the internal password hash, assuming that hashes are kept instead of clear-text passwords.
 
@@ -2769,12 +2769,14 @@ This API function requires `admin` access level.
         "host": string,
         "port": number,
         "path": string,
+        "password_hash": string,
         "events": string,
         "timeout": number,
         "retries": number
     }
 
- * `enabled` tells whether webhooks notifications are enabled or not. If `enabled` is `false`, the rest of the fields may either be empty or may have the previously set values.
+ * `enabled` tells whether webhooks notifications are enabled or not
+ * `password_hash` is the lowercase sha256 hex digest of the webhooks password
 
 For the rest of the fields, see [Webhooks](#webhooks).
 
@@ -2806,6 +2808,7 @@ Device's response:
         "host": "consumer.example.com",
         "port": 80,
         "path": "/device1/notify/",
+        "password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
         "events": ["value-change", "port-add"],
         "timeout": 60,
         "retries": 3
@@ -2819,9 +2822,25 @@ This is an optional API function and may not be available in all implementations
 
 This API function requires `admin` access level.
 
-**Request** has the same body as the response of [`GET /webhooks`](#get-webhooks).
+**Request** has the following body:
 
-All fields are mandatory; see [Webhooks](#webhooks) for details and meaning of each of the field. The fields `host` and `path` may be empty, but only when `enabled` is `false`.
+    {
+        "enabled": boolean,
+        "scheme": string,
+        "host": string,
+        "port": number,
+        "path": string,
+        "password": string,
+        "password_hash": string,
+        "events": string,
+        "timeout": number,
+        "retries": number
+    }
+
+ * `enabled` indicates whether webhooks notifications are enabled or not
+ * `password_hash` is the lowercase SHA256 hex digest of the webhooks password
+
+All fields are mandatory; however, only one of `password` and `password_hash` must be supplied. The fields `host` and `path` may be empty, but only when `enabled` is `false`. See [Webhooks](#webhooks) for details and meaning of each of the field. 
 
 **Response** has no body.
 
@@ -2834,6 +2853,8 @@ All fields are mandatory; see [Webhooks](#webhooks) for details and meaning of e
         * `"host"` - the given `host` is non-empty and is not a valid hostname, domain name or IP address, or is empty and `enabled` is `true`
         * `"port"` - the given `port` is not a number between `1` and `65535`
         * `"path"` - the given `path` is empty and `enabled` is `true`
+        * `"password"` - the given `password` is not a valid password of at most `32` characters
+        * `"password_hash"` - the given `password_hash` is not a valid SHA256 hex digest
         * `"events"` - the `events` field is not a list or contains an unknown event type
         * `"timeout"` - the given `timeout` is not a number between `1` and `3600`
         * `"retries"` - the given `retires` field is not a number between `0` and `10`
@@ -2955,11 +2976,13 @@ This API function requires `admin` access level.
         "host": string,
         "port": number,
         "path": string,
+        "password_hash": string,
         "device_id": string,
         "timeout": number
     }
 
  * `enabled` tells whether reverse API calls are enabled or not.
+ * `password_hash` is the lowercase sha256 hex digest of the webhooks password.
 
 For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism).
 
@@ -2991,6 +3014,7 @@ Device's response:
         "host": "consumer.example.com",
         "port": 80,
         "path": "/device1/reverse/",
+        "password_hash": "6cad63595165fc39c9a3c715b874d406758bccb91e98106db8cd21da3150f658",
         "device_id": "621fa3fb"
         "timeout": 60
     }
@@ -3003,9 +3027,24 @@ This is an optional API function and may not be available in all implementations
 
 This API function requires `admin` access level.
 
-**Request** has the same body as the response of [`GET /webhooks`](#get-webhooks).
+**Request** has the following body:
 
-All fields are mandatory; see [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) for details and meaning of each field. The fields `host`, `path` and `device_id` may be empty, but only when `enabled` is `false`.
+    {
+        "enabled": boolean,
+        "scheme": string,
+        "host": string,
+        "port": number,
+        "path": string,
+        "password": string,
+        "password_hash": string,
+        "device_id": string,
+        "timeout": number
+    }
+
+ * `enabled` indicates whether the mechanism is enabled or not
+ * `password_hash` is the lowercase SHA256 hex digest of the password
+
+All fields are mandatory; however, only one of `password` and `password_hash` must be supplied. The fields `host`, `path` and `device_id` may be empty, but only when `enabled` is `false`. See [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) for details and meaning of each field.
 
 **Response** has no body.
 
@@ -3018,6 +3057,8 @@ All fields are mandatory; see [The Reverse API Calls Mechanism](#the-reverse-api
         * `"host"` - the given `host` is non-empty and is not a valid hostname, domain name or IP address, or is empty and `enabled` is `true`
         * `"port"` - the given `port` is not a number between `1` and `65535`
         * `"path"` - the given `path` is empty and `enabled` is `true`
+        * `"password"` - the given `password` is not a valid password of at most `32` characters
+        * `"password_hash"` - the given `password_hash` is not a valid SHA256 hex digest
         * `"device_id"` - the given `device_id` field does not follow the field name [restrictions](#limits-and-restrictions), or is empty and `enabled` is `true`
         * `"timeout"` - the given `timeout` is not a number between `1` and `3600`
 
