@@ -1852,7 +1852,7 @@ This API function requires `admin` access level.
 
 **Request** has the same body format as the one returned by [`GET /device`](#get-device).
 
-The device must first restore all device attributes to the initial state, to the possible extent. Then, the device must update all modifiable attributes for which values have been supplied.
+The device must first restore all device attributes to the initial state, to the possible extent; network-related attributes should be excluded from resetting to initial state. Then, the device must update all modifiable attributes for which values have been supplied.
 
 Any field that does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
