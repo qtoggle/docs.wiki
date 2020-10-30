@@ -2487,7 +2487,9 @@ The device must begin with removal of all virtual ports. The device must restore
  * if it contains the `virtual` field set to `true`, create the port using the rest of supplied fields (if device supports virtual ports)
  * update modifiable attributes of the corresponding port using the rest of supplied fields
 
-Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response. The `value` field, if present, should be used to update the port value.
+Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+
+The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 

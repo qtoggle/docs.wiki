@@ -265,7 +265,7 @@ With regards to the `GET /backup/endpoints` API call, a master device must not l
 
 Restoring `/devices` must take place before `/ports`, given that the ports backup section may contain master-specific attributes corresponding to slave ports. To that end, the order used for [`PUT /devices`](#put-devices) should be `15`.
 
-When it comes to `PUT /ports`, dealing with local ports (those that live on master) must be done as indicated by the qTogggle API specifications. However, ports that reside on slaves must be treated differently: the master must not forward any of their attributes to the corresponding slaves. Instead, attributes that live on master (such as `expression`) must be restored as indicated in the request, while purely remote attributes should be ignored.
+When it comes to `PUT /ports`, dealing with local ports (those that live on master) must be done as indicated by the qTogggle API specifications. However, ports that reside on slaves must be treated differently: the master must not forward any of their attributes to the corresponding slaves. Instead, attributes that live on master (such as `expression`) must be restored as indicated in the request, while purely remote attributes should be ignored. A restore operation on master should never attempt to update values on slave ports.
 
 
 ## Event Types
@@ -485,7 +485,9 @@ The master must silently ignore any field in the dictionary that is not used whe
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
-The device may attempt to add multiple slave devices concurrently, instead of waiting for the response of each one, thus reducing the total amount of time needed for the entire request.
+The master may attempt to add multiple slave devices concurrently, instead of waiting for the response of each one, thus reducing the total amount of time needed for the entire request.
+
+The master should wait for all enabled (and non-permanently offline) slave devices to come online before responding to this request.
 
 **Response** has no body.
 
@@ -574,6 +576,9 @@ The response body may contain JSON References.
     * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
     * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"scheme"` - the given `scheme` is not supported
+        * `"host"` - the given `host` is not a valid hostname, domain name or IP address
+        * `"port"` - the given `port` is not a number between `1` and `65535`
         * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
 
 **Example**:
