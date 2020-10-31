@@ -1916,7 +1916,7 @@ For more details, see [Standard Device Attributes](#standard-device-attributes).
  * `400 Bad Request` - `error` field values:
     * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
     * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
-    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
+    * `"invalid-field"` - the value supplied for one of the attributes is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
 
 **Example**:
 
@@ -2357,7 +2357,7 @@ For more details on attributes, see [Standard Port Attributes](#standard-port-at
  * `400 Bad Request` - `error` field values:
     * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
     * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
-    * `"invalid-field"` - the value supplied for this attribute is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
+    * `"invalid-field"` - the value supplied for one of the attributes is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
