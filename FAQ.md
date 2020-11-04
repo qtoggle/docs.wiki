@@ -235,7 +235,7 @@ Use `admin` with empty password. Please make sure though to set a strong passwor
 
 ### Can I backup my data?
 
-Not yet.
+Yes, you can backup and restore the configuration of any of your devices using the Backup and Restore buttons on the device's setting page, in the web app. For more technical details regarding the backup/restore procedure and format, see [Backup & Restore](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#backup--restore).
 
 ### Can I use a qToggle device without a hub?
 
