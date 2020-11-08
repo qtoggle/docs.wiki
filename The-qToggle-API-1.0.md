@@ -1223,7 +1223,7 @@ The following standard HTTP headers are employed in a device - consumer exchange
 
 **`Server: <server>`** may be included with an HTTP response to disclose the hostname (i.e. the device name, when the device acts as an HTTP server).
 
-**`Authorization: Bearer <params>`** used by any HTTP message to supply authorization data (see [Authentication](#authentication))
+**`Authorization: Bearer <token>`** used by any HTTP message to supply authorization data (see [Authentication](#authentication))
 
 Other standard headers may be present and will have their normal effect on the HTTP protocol, but they won't affect the execution of the API call in any way.
 
@@ -2921,6 +2921,8 @@ Each dictionary in the returned list represents an event. Usually only one event
 
  * `type` is the type of the event, as defined in [Events](#events).
  * `params` are the parameters, as defined in [Events](#events).
+ 
+The event dictionary may contain other implementation-specific fields.
 
 The response body may contain [JSON References](#json-references).
 
