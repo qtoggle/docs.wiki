@@ -2818,7 +2818,7 @@ This API function requires at least `viewonly` access level.
     [
         {
             "timestamp": number,
-            "value": boolean|number,
+            "value": boolean|number
         },
         ...
     ]
