@@ -1183,6 +1183,7 @@ When the request has been successfully processed, `200 OK` is returned and the r
 The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a device-side error. In case of an error, in addition to the status code, the response will contain an error code that comes in the `error` field, in the body. The response body may contain other fields offering additional information.
 
 The following status codes are common for all API functions:
+
  * `200 OK`
 
     This status is returned after a successful non-creational API call that has a response body. The response body depends on the API function.
@@ -1202,6 +1203,8 @@ The following status codes are common for all API functions:
      * `"malformed-body"` - the request body does not have the expected format (e.g. is not a valid JSON)
      * `"missing-field"` - a required field is missing from the request; additional `field` field indicates the name of the missing field
      * `"invalid-field"` - the value of the indicated field is invalid; additional `field` field indicates the name of the invalid field
+     * `"missing-header"` - a required header is missing from the request; additional `header` field indicates the name of the missing header
+     * `"invalid-header"` - the value of the indicated header is invalid; additional `header` field indicates the name of the invalid header
      * `"invalid-request"` - a general error indicating a request that doesn't respect the qToggle API rules
 
  * `401 Unauthorized`
@@ -1249,7 +1252,9 @@ The following standard HTTP headers are employed in a device - consumer exchange
 
 **`Authorization: Bearer <token>`** used by any HTTP message to supply authorization data (see [Authentication](#authentication))
 
-Other standard headers may be present and will have their normal effect on the HTTP protocol, but they won't affect the execution of the API call in any way.
+**`Session-Id: <id>`** used by an HTTP message to indicate a particular session between device and consumer. The session id is chosen by the consumer and must be a string containing at most `32` alpha-numeric characters. The header is optional, unless otherwise stated. The recommended way of building such an id is to start with a consumer-specific text and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of the generated session id values.
+
+Other standard headers may be present and will have their normal effect on the HTTP protocol, but they shouldn't affect the execution of the API call in any way.
 
 Apart from the standard HTTP headers, the following qToggle-specific headers may be used:
 
@@ -1258,8 +1263,6 @@ Apart from the standard HTTP headers, the following qToggle-specific headers may
 **`Path: <path>`** used by the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) to specify the API path in the absence of a request line in the HTTP response message.
 
 **`Status: <code> <reason>`** used by the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) to specify the API return status code in the absence of a status line in the HTTP request message.
-
-**`API-Call-Id: <id>`** used by the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) to identify the API call.
 
 #### Query Arguments
 
@@ -1512,19 +1515,17 @@ The optional [`GET /listen`](#get-listen) API function allows implementing so-ca
 
 #### Listen Sessions
 
-A listening *session* is made up of repetitive listen requests issued by the same consumer with small pauses between them. A consumer must identify itself at every listen request with a `session_id` argument. Ideally listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses not covered by a listen request. The role of these sessions is to allow the device to store events between successive listen requests and to serve them to the consumer's next listen request.
+A listening *session* is made up of repetitive listen requests issued by the same consumer with relatively small pauses between them. A consumer must identify its session at every listen request using the `Session-Id` header. Ideally, listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses during which events may be lost. The role of these sessions is to allow the device to store events between successive listen requests and to serve them to the consumer's next listen request.
 
-A `session_id` is composed of up to `32` alpha-numeric and dash characters and it's up to the consumer to choose it. The recommended way of building such an id is to start with a consumer-specific text, such as "webclient", and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of these `session_id` values.
+The session must be preserved after the listen request has been responded, until a new listen response with the same `Session-Id` header is received. However, in the absence of a new request, the session should be deleted after a number of seconds equal to the last listen timeout used by the consumer.
 
-The session must be preserved after the listen request has been responded, until a new listen response with the same `session_id` is received. However, in the absence of a new request, the session should be deleted after a number of seconds equal to the last listen timeout.
-
-The maximum number of simultaneous listen sessions is left to the implementation and is the same as the maximum number of supported parallel listen requests. If this limit has been reached and a listen request for a new session is received, the device should choose one of the existing sessions and close it by immediately responding to corresponding request.
+The maximum number of simultaneous listen sessions is left to the implementation and will also dictate the maximum number of supported parallel listen requests. If this limit has been reached and a listen request for a new session is received, the device should choose one of the existing sessions and close it by immediately responding to the corresponding request.
 
 The device must keep track of the access level corresponding to each session. The access level is updated with every listen request. Only events that are accessible to the session's access level will be served to the respective session.
 
 #### Event Queues
 
-The device must keep a queue of pending events for each session. When a new event occurs, for sessions with a current listening connection, the event must be served right away. For sessions that have no current listen connection, the device must place new events into the session's queue; queued events will be all served as soon as the consumer performs the next listen request (with the same `session_id`). The capacity of a queue should be equal to at least the number of available ports on the device. When the capacity of the queue is reached, the oldest (first) event is dropped. When a session expires, the entire queue is dropped.
+The device must keep a queue of pending events for each session. When a new event occurs, for sessions with a current listening connection, the event must be served right away. For sessions that have no current listen connection, the device must place new events into the session's queue; queued events will be all served as soon as the consumer performs the next listen request (with the same `Session-Id` header). The capacity of a queue should be equal to at least the number of available ports on the device. When the capacity of the queue is reached, the oldest (first) event is dropped. When a session expires, the entire queue is dropped.
 
 ### Webhooks
 
@@ -1639,9 +1640,7 @@ Similarly, given that an HTTP request doesn't have a *status line* (used to tell
 
 **`Status: <code> <reason>`** is used to indicate the API return status code (and associated reason).
 
-Both the *answer* HTTP request and the HTTP response must contain the following header:
-
-**`API-Call-Id: <id>`** is an identifier used to match the API call request with its response.
+Both the *answer* HTTP request and the HTTP response must contain the `Session-Id` header.
 
 ### Device Initial Request
 
@@ -1816,10 +1815,6 @@ Definitions for [Common Device Attributes](#common-device-attributes) should not
 
 The response body may contain [JSON References](#json-references).
 
-**Status codes**:
-
- * `200 OK` - the API call was successful
-
 **Example**:
 
 Consumer's request:
@@ -1898,10 +1893,6 @@ Values supplied for password attributes `admin_password`, `normal_password` and 
 
 **Response** has no body.
 
-**Status codes**:
-
- * `204 No Content` - the API call was successful
-
 The possible status codes in case of an error are the status codes of [`PATCH /device`](#patch-device).
 
 **Example**:
@@ -1948,9 +1939,8 @@ For more details, see [Standard Device Attributes](#standard-device-attributes).
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
     * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
@@ -1998,10 +1988,6 @@ This API function requires `admin` access level.
  * `factory` is optional and, if present and set to `true`, will reset the device to its factory defaults.
 
 **Response** has no body.
-
-**Status codes**:
-
- * `204 No Content` - the API call was successful
 
 **Example**:
 
@@ -2062,10 +2048,6 @@ Fields `latest_version`, `latest_date` and `latest_url` may not be included in c
 
 Version string format as well as the comparison between versions is an implementation choice.
 
-**Status codes**:
-
- * `200 OK` - the API call was successful
-
 **Example**:
 
 Consumer's request:
@@ -2118,9 +2100,8 @@ Both fields are optional, but one of them must be present. If both are present, 
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `404 Not Found` - `error` field values:
     * `"no-such-version"` - the specified version cannot be found
  * `503 Service Unavailable` - `error` field values:
@@ -2160,10 +2141,6 @@ This API function does not require any specific access level. This API function 
     }
 
  * `level` is one of `admin`, `normal`, `viewonly` and `none`.
-
-**Status codes**:
-
- * `200 OK` - the API call was successful
 
 **Example**:
 
@@ -2215,10 +2192,6 @@ For each extra endpoint that requires backup, the device must return an entry in
  * `order` - the order in the list of requests performed during a [Restore](#restore) procedure
  
 If no extra endpoints, besides the standard ones, should be part of a backup/restore procedure, the device must simply return an empty list.
-
-**Status codes**:
-
- * `200 OK` - the API call was successful
 
 **Example**:
 
@@ -2308,10 +2281,6 @@ Definitions for [Common Port Attributes](#common-port-attributes) should not be 
 
 The response body may contain [JSON References](#json-references).
 
-**Status codes**:
-
- * `200 OK` - the API call was successful
-
 **Example**:
 
 Consumer's request:
@@ -2389,9 +2358,8 @@ For more details on attributes, see [Standard Port Attributes](#standard-port-at
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
     * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
@@ -2459,9 +2427,8 @@ This API function requires `admin` access level.
 
 The response body may contain [JSON References](#json-references).
 
-**Status codes**:
+**Particular status codes**:
 
- * `201 Created` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"duplicate-port"` - a port with this identifier already exists
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
@@ -2533,11 +2500,7 @@ Event generation should be suspended during the processing of this request. Inst
 
 **Response** has no body.
 
-**Status codes**:
-
- * `204 No Content` - the API call was successful
-
-The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
+**Particular status codes**: the possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
 
 **Example**:
 
@@ -2598,9 +2561,8 @@ This API function requires `admin` access level.
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"port-not-removable"` - the port is not a virtual port and thus cannot be removed
  * `404 Not Found` - `error` field values:
@@ -2638,9 +2600,8 @@ This API function requires at least `viewonly` access level.
 
  * `value` is the value read from the port; `null` should be returned if the value is unavailable or if the port is disabled
 
-**Status codes**:
+**Particular status codes**:
 
- * `200 OK` - the API call was successful
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
@@ -2688,9 +2649,8 @@ This API function requires at least `normal` access level.
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"invalid-value"` - the value supplied is invalid (see [Value Validation](#value-validation))
@@ -2754,9 +2714,8 @@ A sequence can explicitly be cancelled by setting an expression, by disabling th
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"port-with-expression"` - this port currently has an expression
@@ -2826,9 +2785,8 @@ This API function requires at least `viewonly` access level.
  * `timestamp` is the sampling timestamp, in milliseconds since Epoch
  * `value` is the sampled port value
 
-**Status codes**:
+**Particular status codes**:
 
- * `200 OK` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
          * `"from"` - `from` is not a positive integer
@@ -2891,9 +2849,8 @@ This API function requires `admin` access level.
  
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
          * `"from"` - `from` is not a positive integer
@@ -2943,10 +2900,6 @@ This API function requires `admin` access level.
  * `password_hash` is the lowercase sha256 hex digest of the webhooks password
 
 For the rest of the fields, see [Webhooks](#webhooks).
-
-**Status codes**:
-
- * `200 OK` - the API call was successful
 
 **Example**:
 
@@ -3008,9 +2961,8 @@ All fields are mandatory; however, only one of `password` and `password_hash` mu
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"scheme"` - the given `scheme` is not supported
@@ -3062,11 +3014,10 @@ This API function requires at least `viewonly` access level.
 
 When the number of maximum supported parallel listen requests is reached and a listen request with for a new session is received, the device must immediately respond to an existing listen request with a response with no events and thus free a session.
 
-When a request with a `session_id` is received while another pending listen request with the same `session_id` exists, the latter must be immediately responded with no events.
+When a request with a `Session-Id` header is received while another pending listen request with the same `Session-Id` header exists, the latter must be immediately responded with no events.
 
 **Request** has the following query arguments:
 
- * `session_id` is a string of at most `32` alpha-numeric characters chosen by the consumer to identify the listening session.
  * `timeout` optional, specifies a *keep-alive* timeout, in seconds, after which an empty list response is returned if no event occurred. The default value is `60`. If given, its value must be between `1` and `3600`.
 
 **Response** has the following body:
@@ -3088,23 +3039,22 @@ The event dictionary may contain other implementation-specific fields.
 
 The response body may contain [JSON References](#json-references).
 
-**Status codes**:
+**Particular status codes**:
 
- * `200 OK` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
-         * `"session_id"` - `session_id` is not an alpha-numeric and dash string of at most `32` characters
          * `"timeout"` - `timeout` is not an integer between `1` and `3600`
 
 **Example**:
 
 Consumer's request:
 
-    GET /listen?timeout=120&session_id=webconsumerf49cf638 HTTP/1.1
+    GET /listen?timeout=120 HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+    Session-Id: webconsumer-f49cf638
 
 Device's response:
 
@@ -3151,10 +3101,6 @@ This API function requires `admin` access level.
  * `password_hash` is the lowercase sha256 hex digest of the webhooks password.
 
 For the rest of the fields, see the [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism).
-
-**Status codes**:
-
- * `200 OK` - the API call was successful
 
 **Example**:
 
@@ -3214,9 +3160,8 @@ All fields are mandatory; however, only one of `password` and `password_hash` mu
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"scheme"` - the given `scheme` is not supported

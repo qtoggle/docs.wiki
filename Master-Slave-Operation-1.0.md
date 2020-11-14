@@ -348,10 +348,6 @@ For the rest of the fields, see [Parameters](#parameters).
 
 The response body may contain JSON References.
 
-**Status codes**:
-
- * `200 OK` - the API call was successful
- 
 **Example**:
 
 Consumer's request:
@@ -483,11 +479,7 @@ The master should wait for all enabled (and non-permanently offline) slave devic
 
 **Response** has no body.
 
-**Status codes**:
-
- * `204 No Content` - the API call was successful
-
-The possible status codes in case of an error are, with few exceptions, the status codes of [`POST /devices`](#post-devices) combined with those of [`PATCH /devices/{name}`](#patch-devicename). In case of error, the additional `index` field indicates the 0-based position inside the request list that caused the error.
+**Particular status codes**: the possible status codes in case of an error are, with few exceptions, the status codes of [`POST /devices`](#post-devices) combined with those of [`PATCH /devices/{name}`](#patch-devicename). In case of error, the additional `index` field indicates the 0-based position inside the request list that caused the error.
 
 **Example**:
 
@@ -559,9 +551,8 @@ For more details on the meaning of each field, see [Parameters](#parameters).
 
 The response body may contain JSON References.
 
-**Status codes**:
+**Particular status codes**:
 
- * `201 Created` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"duplicate-device"` - a device with this name or these parameters already exists
     * `"forbidden"` - authentication/authorization problems
@@ -668,9 +659,8 @@ For more details on the meaning of each field, see [Parameters](#parameters).
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
         * `"poll_interval"` - `poll_interval` is not an integer between `0` and `86400`
@@ -714,9 +704,8 @@ This API function requires `admin` access level.
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `404 Not Found` - `error` field values:
      * `"no-such-device"` - a slave device with the given name is not present on this master
 
@@ -759,9 +748,8 @@ The request body may contain JSON References.
 
 **Response** has no body.
 
-**Status codes**:
+**Particular status codes**:
 
- * `204 No Content` - the API call was successful
  * `400 Bad Request` - `error` field values:
      * `"polling-enabled"` - device has polling enabled
      * `"listening-enabled"` - device has listening enabled
