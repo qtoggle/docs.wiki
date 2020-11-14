@@ -1736,7 +1736,6 @@ For a device that exposes the `"backup"` flag, the consumer performing the resto
     * [`PUT /ports`](#put-ports) with `order` 20
     * [`PUT /webhooks`](#put-webhooks) with `order` 30
     * [`PUT /reverse`](#put-reverse) with `order` 40
-    * [`PUT /history`](#put-history) with `order` 50
  
  2. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints.
  3. Sort all gathered endpoints by their order, ascending.
