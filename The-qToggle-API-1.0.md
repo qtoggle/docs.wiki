@@ -2799,6 +2799,8 @@ Returns a slice of the value history of a port. For more details, see the [Histo
 
 The three query arguments, `from`, `to` and `limit` are used to determine the slice of records to be returned. All records with timestamps between `from` (inclusively) and `to` (exclusively) must be considered, but no more than `limit` records (starting at `from`) must be returned. The records must be sorted by timestamp, in ascending order.
 
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"history"` value in the `flags` device attribute.
+
 This API function requires at least `viewonly` access level.
 
 **Path** has the following arguments:
@@ -2870,9 +2872,11 @@ Device's response:
 
 #### `DELETE /ports/{id}/history`
 
-Removes history data of a port between two given timestamps.
+Removes history data of a port between two given timestamps. For more details, see the [History](#history) mechanism.
 
 The device must permanently remove history records of the port whose timestamps are greater than or equal to `from` and less than `to`.
+
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"history"` value in the `flags` device attribute.
 
 This API function requires `admin` access level.
 
