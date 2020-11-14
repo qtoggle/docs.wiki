@@ -75,6 +75,7 @@
   - [Backup & Restore](#backup--restore)
       - [Backup](#backup)
       - [Restore](#restore)
+  - [History](#history)
   - [API Functions](#api-functions)
     - [Device Management](#device-management)
       - [`GET /device`](#get-device)
@@ -95,6 +96,9 @@
       - [`GET /ports/{id}/value`](#get-portsidvalue)
       - [`PATCH /ports/{id}/value`](#patch-portsidvalue)
       - [`PATCH /ports/{id}/sequence`](#patch-portsidsequence)
+    - [History](#history)
+      - [`GET /ports/{id}/history`](#get-portsidhistory)
+      - [`DELETE /ports/{id}/history`](#delete-portsidhistory)
     - [Notifications](#notifications-1)
       - [`GET /webhooks`](#get-webhooks)
       - [`PUT /webhooks`](#put-webhooks)
@@ -280,9 +284,10 @@ This attribute contains the device flags, which indicate the availability of var
 
 The following flags are defined:
 
+ * `"backup"` indicates whether the optional [Backup & Restore](#backup--restore) mechanism is supported or not.
  * `"expressions"` indicates whether the optional [Expressions](#expressions) are supported or not.
  * `"firmware"` indicates whether the optional firmware update is supported or not.
- * `"backup"` indicates whether the optional [Backup & Restore](#backup--restore) mechanism is supported or not.
+ * `"history"` indicates whether the optional [History](#history) mechanism is supported or not.
  * `"listen"` indicates whether the optional [Listening](#listening) mechanism is supported or not.
  * `"reverse"` indicates whether the optional [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) is supported or not.
  * `"sequences"` indicates whether the optional value sequences are supported or not.
@@ -627,7 +632,7 @@ This `boolean` attribute is modifiable.
 
 This attribute represents the expression configured for this port.
 
-An empty value means no expression configured for the port. The presence of this attribute indicates that the optional [Expressions](#expressions) are supported by this port. Only `writable` ports should expose this attribute.
+An empty value means no expression configured for the port. Only `writable` ports should expose this attribute. If device advertises the `"expressions"` flag, then all `writable` ports must expose this attribute.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
 
@@ -647,6 +652,25 @@ An empty value means no reading transformation.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
 
+#### `history_interval`
+
+This attribute indicates how often to save a sample of the port value to history, in seconds.
+
+If device advertises the `"history"` flag, then all ports must expose this attribute.
+
+Special value `0` disables history saving, while `-1` will determine saving of a port value sample each time the value changes.
+
+This `number` attribute is modifiable. Valid values range from `-1` to `2147483647`.
+
+#### `history_retention`
+
+This attribute indicates for how long the device will keep history data for this port, in seconds.
+
+If device advertises the `"history"` flag, then all ports must expose this attribute.
+
+Special value `0` indicates indefinite retention. The device may however remove old history data if running out of storage space.
+
+This `number` attribute is modifiable. Valid values range from `0` to `2147483647`.
 
 ## Expressions
 
@@ -1410,7 +1434,7 @@ A `value-change` event is triggered when the value of a port changes. Determinin
 
     {
         "id": string,
-        "value": any
+        "value": boolean|number
     }
 
  * `id` represents the identifier of the port whose value has changed
@@ -1712,16 +1736,31 @@ For a device that exposes the `"backup"` flag, the consumer performing the resto
     * [`PUT /ports`](#put-ports) with `order` 20
     * [`PUT /webhooks`](#put-webhooks) with `order` 30
     * [`PUT /reverse`](#put-reverse) with `order` 40
+    * [`PUT /history`](#put-history) with `order` 50
  
  2. Issue a [`GET /backup/endpoints`](#get-backupendpoints) request to find the extra backup endpoints.
  3. Sort all gathered endpoints by their order, ascending.
  4. Issue separate `PATCH`/`PUT` requests to all gathered endpoints that have a corresponding property present in the backup file, using the data supplied in the backup file; requests order found above must be respected.
 
-For devices that don't expose the `"backup"` flag, the consumer may attempt to restore the configuration by selectively supplying only modifiable device and port attributes using the corresponding standard endpoints `PATCH /device` and `PATCH /ports/{id}`. Similarly, it should use `PUT /webhooks` and `PUT /reverse` to restore webhooks and reverse API calls configuration.
+For devices that don't expose the `"backup"` flag, the consumer may attempt to restore the configuration by selectively supplying only modifiable device and port attributes using the corresponding standard endpoints `PATCH /device` and `PATCH /ports/{id}`.
 
 The restore procedure should stop at first erroneous request, indicating a restore failure, allowing the consumer to retry. The consumer should use the [`POST /reset`](#post-reset) API call to reset the device at then end of the restore procedure.
 
 The consumer may choose to skip parts of the backup file when restoring data. The consumer could skip entire sections or could choose to skip certain device or port attributes. In fact the consumer should prevent changing network parameters (such as Wi-Fi or IP) when restoring a configuration.
+
+
+## History
+
+The optional history mechanism allows saving samples of port values for later inspection, visualization or traceability purposes. The [`history_interval`](#history_interval) and [`history_retention`](#history_retention) attributes of a port control the sampling interval and data retention duration, respectively.
+
+Devices that expose the `"history"` flag must fully implement the history attributes above and the following endpoints:
+
+ * [`GET /ports/{id}/history`](#get-portsidhistory)
+ * [`DELETE /ports/{id}/history`](#delete-portsidhistory)
+
+For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage.
+
+For each port with limited history retention (attribute `history_retention` is greater than `0`), a device with history support must clean up history records with timestamps older than current time minus indicated retention. It is up to the implementation to decide how often the cleanup process is done.
 
 
 ## API Functions
@@ -2572,7 +2611,7 @@ This API function requires `admin` access level.
 
 Consumer's request:
 
-    DELETE /devices/kitchen_device HTTP/1.1
+    DELETE /ports/vport1 HTTP/1.1
     Host: device.example.com
     Connection: close
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
@@ -2747,6 +2786,126 @@ Consumer's request:
         "delays": [1000, 1000, 1000, 3000],
         "repeat": 5
     }
+
+Device's response:
+
+    HTTP/1.1 204 No Content
+    Connection: close
+
+### History
+
+#### `GET /ports/{id}/history`
+
+Returns a slice of the value history of a port. For more details, see the [History](#history) mechanism.
+
+The three query arguments, `from`, `to` and `limit` are used to determine the slice of records to be returned. All records with timestamps between `from` (inclusively) and `to` (exclusively) must be considered, but no more than `limit` records (starting at `from`) must be returned. The records must be sorted by timestamp, in ascending order.
+
+This API function requires at least `viewonly` access level.
+
+**Path** has the following arguments:
+
+ * `id` specifies the identifier of the desired port
+
+**Request** has the following query arguments:
+
+ * `from` is a positive number indicating the start of the interval, given as number of milliseconds since Epoch.
+ * `to` is an optional, positive number indicating the stop of the interval, given as number of milliseconds since Epoch; if not supplied, the current timestamp must be assumed.
+ * `limit` is an optional, positive number indicating the maximum number of records to be returned; valid values range from `1` to `1000`; if not supplied, the default value of `1000` must be used.
+ 
+**Response** has the following body:
+
+    [
+        {
+            "timestamp": number,
+            "value": boolean|number,
+        },
+        ...
+    ]
+
+ * `timestamp` is the sampling timestamp, in milliseconds since Epoch
+ * `value` is the sampled port value
+
+**Status codes**:
+
+ * `200 OK` - the API call was successful
+ * `400 Bad Request` - `error` field values:
+     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+         * `"from"` - `from` is not a positive integer
+         * `"to"` - `to` is not a positive integer
+         * `"limit"` - `limit` is not an integer between `1` and `1000`
+ * `404 Not Found` - `error` field values:
+    * `"no-such-port"` - a port with the given `id` does not exist
+
+**Example**:
+
+Consumer's request:
+
+    GET /ports/adc0/history?from=1605381337000&to=1605381340000 HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+
+Device's response:
+
+    HTTP/1.1 200 OK
+    Connection: close
+    Cache-Control: no-cache
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    [
+        {
+            "timestamp": 1605381337123,
+            "value": 523
+        },
+        {
+            "timestamp": 1605381338234,
+            "value": 533
+        },
+        {
+            "timestamp": 1605381339321,
+            "value": 445
+        }
+    ]
+
+#### `DELETE /ports/{id}/history`
+
+Removes history data of a port between two given timestamps.
+
+The device must permanently remove history records of the port whose timestamps are greater than or equal to `from` and less than `to`.
+
+This API function requires `admin` access level.
+
+**Path** has the following arguments:
+
+ * `id` specifies the identifier of the port to be removed
+
+**Request** has the following query arguments:
+
+ * `from` is a positive number indicating the start of the interval, given as number of milliseconds since Epoch.
+ * `to` is a positive number indicating the stop of the interval, given as number of milliseconds since Epoch.
+ 
+**Response** has no body.
+
+**Status codes**:
+
+ * `204 No Content` - the API call was successful
+ * `400 Bad Request` - `error` field values:
+     * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+         * `"from"` - `from` is not a positive integer
+         * `"to"` - `to` is not a positive integer
+ * `404 Not Found` - `error` field values:
+    * `"no-such-port"` - a port with the given `id` does not exist
+
+**Example**:
+
+Consumer's request:
+
+    DELETE /ports/adc0/history?from=1605381337000&to=1605467737000 HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
 
 Device's response:
 
