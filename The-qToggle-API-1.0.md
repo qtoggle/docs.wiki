@@ -1648,15 +1648,15 @@ The initial HTTP request is used by a device to start a reverse API session. It 
 
 ### Device Answer Request
 
-The device's answer HTTP request is used by the device to transmit the result of a reverse API call. It is a POST request that must include the`Status` and `API-Call-Id` headers, as described above. Its body represents the API response body.
+The device's answer HTTP request is used by the device to transmit the result of a reverse API call. It is a POST request that must include the`Status` and `Session-Id` headers, as described above. Its body represents the API response body.
 
-The `API-Call-Id` value must be identical to that of the value from the previously received consumer's HTTP request.
+The `Session-Id` value must be identical to that of the value from the previously received consumer's HTTP request.
 
 ### Consumer Response
 
-The consumer's HTTP response is used by the consumer to request an API call and must contain the `Method`, `Path` and `API-Call-Id` headers, as described above. Its body represents the API request body. The status code must always be `200 OK` for an HTTP response corresponding to a valid and authenticated *initial* request. `401 Unauthorized` must be used if the [authentication of the *initial* request](#device-reverse-api-calls-initial-request) fails.
+The consumer's HTTP response is used by the consumer to request an API call and must contain the `Method`, `Path` and `Session-Id` headers, as described above. Its body represents the API request body. The status code must always be `200 OK` for an HTTP response corresponding to a valid and authenticated *initial* request. `401 Unauthorized` must be used if the [authentication of the *initial* request](#device-reverse-api-calls-initial-request) fails.
 
-The `API-Call-Id` is a (theoretically) unique alpha-numeric text of at most `32` characters, chosen by the consumer and used to match the API call request with its following response.
+The `Session-Id` is used to match the API call request with its following response.
 
 ### Empty Consumer Response
 
@@ -1683,7 +1683,7 @@ Consumer's response calling the [`PATCH /ports/{id}/value`](#patch-portsidvalue)
     Content-Length: n
     Method: PATCH
     Path: /ports/gpio0/value
-    API-Call-Id: 6fb8387c190ab54c
+    Session-Id: 6fb8387c190ab54c
 
     false
 
@@ -1694,7 +1694,7 @@ Device's *answer* request:
     Connection: close
     Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiI2MjFmYTNmYiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiZGV2aWNlIiwiaXNzIjoicVRvZ2dsZSJ9.TZmRujrxubcm57ZW02rWv_jqMF50NgCFVno2av90WjU
     Status: 204 No Content
-    API-Call-Id: 6fb8387c190ab54c
+    Session-Id: 6fb8387c190ab54c
 
 
 ## Backup & Restore
