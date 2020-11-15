@@ -7,12 +7,15 @@
         - [`id`](#id)
         - [`tag`](#tag)
         - [`expression`](#expression)
+        - [`history_interval`](#history_interval)
+        - [`history_retention`](#history_retention)
         - [`online`](#online)
         - [`last_sync`](#last_sync)
         - [`expires`](#expires)
         - [`provisioning`](#provisioning)
       - [Expressions](#expressions)
       - [Sequences](#sequences)
+      - [History](#history)
     - [Slave Events](#slave-events)
     - [Device Polling](#device-polling)
     - [Webhooks](#webhooks)
@@ -106,6 +109,14 @@ The `tag` attribute should never be synchronized with the slave. A master-only v
 
 The `expression` attribute must be handled separately, on master, as described in [Expressions](#expressions).
 
+##### `history_interval`
+
+The `history_interval` attribute must be handled separately, on master, as described in [History](#history).
+
+##### `history_retention`
+
+The `history_retention` attribute must be handled separately, on master, as described in [History](#history).
+
 ##### `online`
 
 The `online` attribute must be exposed by master and must take into account the online status of the corresponding slave device. The value of the port attribute, as exposed by the master, must be:
@@ -151,6 +162,16 @@ The slave-side expression attribute of the slave device, if present, must be exp
 Moreover, in order to support complex master-slave chainings, the master should prepend the string `device_` to any additional slave attribute that starts with `device_` and ends with `_expression`.
 
 Transform expressions are transparent to the master-slave mechanism.
+
+#### History
+
+On master devices that support history, the master history mechanism must be completely independent of that present on the slave (if the latter is present, at all).
+
+The master should keep track of both a master-side and a slave-side set of history attributes (`history_interval` and `history_retention`) for each port belonging to slaves that support history. The former set will control the history mechanism on master, while the latter will be used to allow control the history mechanism on the slave, directly via master (if slave supports history).
+
+The slave-side set of history attributes of the slave device, if present, must be exposed by master using the `device_` prefix (e.g. `device_history_interval`). The master-side history attributes of the slave device will simply have their unmodified name.
+
+Moreover, in order to support complex master-slave chainings, the master should prepend the string `device_` to any additional slave attribute that starts with `device_` and ends with `_history_interval` or `_history_retention`.
 
 #### Sequences
 
@@ -265,7 +286,11 @@ With regards to the `GET /backup/endpoints` API call, a master device must not l
 
 Restoring `/devices` must take place before `/ports`, given that the ports backup section may contain master-specific attributes corresponding to slave ports. To that end, the order used for [`PUT /devices`](#put-devices) should be `15`.
 
-When it comes to `PUT /ports`, dealing with local ports (those that live on master) must be done as indicated by the qTogggle API specifications. However, ports that reside on slaves must be treated differently: the master must not forward any of their attributes to the corresponding slaves. Instead, attributes that live on master (such as `expression`) must be restored as indicated in the request, while purely remote attributes should be ignored. A restore operation on master should never attempt to update values on slave ports.
+When it comes to `PUT /ports`, dealing with local ports (those that live on master) must be done as indicated by the qToggle API specifications. However, ports that reside on slaves must be treated differently: the master must not forward any of their attributes to the corresponding slaves. Instead, attributes that live on master (such as `expression`) must be restored as indicated in the request, while purely remote attributes should be ignored. A restore operation on master should never attempt to update values on slave ports.
+
+### History
+
+
 
 
 ## Event Types

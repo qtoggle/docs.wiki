@@ -1756,7 +1756,7 @@ Devices that expose the `"history"` flag must fully implement the history attrib
  * [`GET /ports/{id}/history`](#get-portsidhistory)
  * [`DELETE /ports/{id}/history`](#delete-portsidhistory)
 
-For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage.
+For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage. The device should skip adding a history record for port values that are unavailable when sampled.
 
 For each port with limited history retention (attribute `history_retention` is greater than `0`), a device with history support must clean up history records with timestamps older than current time minus indicated retention. It is up to the implementation to decide how often the cleanup process is done.
 
@@ -2759,6 +2759,8 @@ Returns a slice of the value history of a port. For more details, see the [Histo
 The three query arguments, `from`, `to` and `limit` are used to determine the slice of records to be returned. All records with timestamps between `from` (inclusively) and `to` (exclusively) must be considered, but no more than `limit` records (starting at `from`) must be returned. The records must be sorted by timestamp, in ascending order.
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"history"` value in the `flags` device attribute.
+
+The device must never return values that were unavailable at the moment of sampling (i.e. `null` values).
 
 This API function requires at least `viewonly` access level.
 
