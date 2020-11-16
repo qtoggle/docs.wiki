@@ -1756,7 +1756,9 @@ Devices that expose the `"history"` flag must fully implement the history attrib
  * [`GET /ports/{id}/history`](#get-portsidhistory)
  * [`DELETE /ports/{id}/history`](#delete-portsidhistory)
 
-For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage. The device should skip adding a history record for port values that are unavailable when sampled.
+For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage.
+
+The device should skip adding a history record for port values that are unavailable when sampled. It should also skip adding history records for disabled ports.
 
 For each port with limited history retention (attribute `history_retention` is greater than `0`), a device with history support must clean up history records with timestamps older than current time minus indicated retention. It is up to the implementation to decide how often the cleanup process is done.
 
