@@ -1893,6 +1893,8 @@ The device must then update all modifiable attributes for which values have been
 
 Values supplied for password attributes `admin_password`, `normal_password` and `viewonly_password` must be ignored. Nevertheless, the device should consider the following password fields instead: `admin_password_hash`, `normal_password_hash` and `viewonly_password_hash`, representing the `sha256` lowercase hex digest of their respective passwords. For each of them, if present, the device should update the internal password hash, assuming that hashes are kept instead of clear-text passwords.
 
+Value supplied for the `date` attribute should be ignored.
+
 **Response** has no body.
 
 The possible status codes in case of an error are the status codes of [`PATCH /device`](#patch-device).
