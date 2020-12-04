@@ -2776,7 +2776,7 @@ This API function requires at least `viewonly` access level.
 
  * `from` is a positive number indicating the start of the interval, given as number of milliseconds since Epoch.
  * `to` is an optional, positive number indicating the stop of the interval, given as number of milliseconds since Epoch; if not supplied, the current timestamp must be assumed.
- * `limit` is an optional, positive number indicating the maximum number of records to be returned; valid values range from `1` to `1000`; if not supplied, the default value of `1000` must be used.
+ * `limit` is an optional, positive number indicating the maximum number of records to be returned; valid values range from `1` to `10000`; if not supplied, the default value of `1000` must be used.
  
 **Response** has the following body:
 
@@ -2797,7 +2797,7 @@ This API function requires at least `viewonly` access level.
      * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
          * `"from"` - `from` is not a positive integer
          * `"to"` - `to` is not a positive integer
-         * `"limit"` - `limit` is not an integer between `1` and `1000`
+         * `"limit"` - `limit` is not an integer between `1` and `10000`
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
 
