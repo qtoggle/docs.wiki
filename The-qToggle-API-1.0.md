@@ -704,7 +704,7 @@ Special care must be taken to prevent evaluation loops. In particular, if an exp
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
-A value expression that references one of the real date/time functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must be evaluated once every second.
+A value expression that references one of the real date/time functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must also be evaluated whenever the corresponding time unit changes.
 
 A value expression that references a function depending on time in milliseconds (e.g. `DELAY`) should be evaluated as often as possible.
 
@@ -979,6 +979,10 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
 
+ * `LDOM()`
+
+    Takes no arguments and returns the last day of the current month (`1` to `31`).
+
  * `HOUR()`
 
     Takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
@@ -995,9 +999,33 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes no arguments and returns the current millisecond (`0` to `999`).
 
- * `HMSINTERVAL(h1, m1, [s1], h2, m2, [s2])`
+ * `DATE(ye, mo, da, ho, mi, se)`
 
-    Takes four or six arguments representing the hour, minute and an optional second that make up a start moment and the hour, minute and optional second that make up a stop moment, respectively. If `s1` and `s2` are omitted, they must be considered `0` and `59`, respectively. Returns `true` if current time is between the start and stop moments (inclusively) and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+    Takes six arguments that represent the year, month, day, hour, minute and second that make up a full date with time. Returns the corresponding Unix timestamp. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `BOY(n)`
+
+    Returns the beginning of the `n`-th year, as Unix timestamp, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `BOM(n)`
+
+    Returns the beginning of the `n`-th month, as Unix timestamp, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `BOW(n, s)`
+
+    Returns the beginning of the `n`-th week, as Unix timestamp, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0`. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `BOD(n)`
+
+    Returns the beginning of the `n`-th day, as Unix timestamp, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `HMSINTERVAL(h1, m1, s1, h2, m2, s2)`
+
+    Takes six arguments representing the hour, minute and second that make up a start moment and the hour, minute and second that make up a stop moment, respectively, inside a full day. Returns `true` if current time is between the start moment and stop moment (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+
+ * `MDINTERVAL(m1, d1, m2, d2)`
+
+    Takes four arguments representing the month and day that make up a start date and the month and day that make up a stop date, respectively, inside a year. Returns `true` if current time is between the start date and stop date (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
 
 #### Time Processing
 
