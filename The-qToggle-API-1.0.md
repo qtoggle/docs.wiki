@@ -688,27 +688,30 @@ Expressions may have internal state, where they store details such as recent las
 
 All three attributes use the same expression syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
 
-    expression = literal|$|$port_id|function(expression, ...)
+    expression = literal | $ | $port_id | @port_id | function(expression, ...)
 
-Simply put, an expression normally consists of functions whose arguments can be either literal values, port values or other functions. Expressions can also be simple literal values or port values, not involving any function. Port values are represented by the port identifier preceded by a *dollar* sign, while literal values and function names are written as they are. A simple dollar sign not followed by a port identifier refers to the port to which the expression belongs.
+In other words, an expression may be one of the following kinds:
 
-Expressions are *case sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names. 
+ * literal values
+ * port values represented by the port identifier preceded by a `$` sign; if the port identifier is omitted, the expression refers to the port to which it is assigned
+ * port references represented by the port identifier preceded by an `@` sign; if the port identifier is omitted, the expression refers to the port to which it is assigned
+ * functions whose arguments are themselves expressions
+
+Expressions are *case sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names.
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
+
+Functions may require that some of their arguments be represented by an expression of a particular kind, as indicated in their description.
 
 ### Expression Evaluation
 
 A value expression that belongs to an enabled port must be evaluated each time one of the ports that are referenced by the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
 
-Special care must be taken to prevent evaluation loops. In particular, if an expression references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. Implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+Special care must be taken to prevent evaluation loops. In particular, if an expression references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
-A value expression that references one of the real date/time functions (`TIME`, `YEAR`, `MONTH`, `DAY`, `DOW`, `HOUR`, `MINUTE`, `SECOND` and `HMSINTERVAL`) must also be evaluated whenever the corresponding time unit changes.
-
-A value expression that references a function depending on time in milliseconds (e.g. `DELAY`) should be evaluated as often as possible.
-
-Some functions may have additional evaluation rules, indicated in their description.
+Some functions may have additional evaluation triggers, indicated in their description.
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively.
 
@@ -721,6 +724,7 @@ Additional checks should be performed by the device to detect circular dependenc
 The following expressions are considered invalid and must not be associated to a port:
 
  * expressions that are not syntactically correct
+ * expressions containing functions whose arguments do not respect the required expression kind
  * expressions that create circular dependencies
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
@@ -748,6 +752,18 @@ This reason should be used when a given function is called with the wrong number
     }
 
 The position is the start position of the function name. First character in expression has position is `1`.
+
+#### Invalid Argument
+
+This reason should be used when a given function is called with an invalid argument kind. Field `details` has the following format:
+
+    "details": {
+        "reason": "invalid-argument",
+        "token": "<argument-name>",
+        "pos": <position>
+    }
+
+The position is the start position of the argument name. First character in expression has position is `1`. If the erroneous argument is a function, only the function name should be returned in `token`.
 
 #### Unbalanced Parentheses
 
@@ -811,7 +827,7 @@ For literal boolean values, the following names are defined:
 
 ### Functions
 
-Most of the functions are mandatory for all implementations. There are a few functions, however, that must be implemented only by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
+Most of the functions are mandatory for all implementations. There are a few functions, however, that must only be implemented by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
 
 The following functions must be supported by all implementations that accept expressions, unless stated otherwise.
 
@@ -954,96 +970,138 @@ The following functions must be supported by all implementations that accept exp
  * `TIME()`
 
     Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
+    
+    This function should be evaluated once every second.
 
  * `TIMEMS()`
 
     Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
+    
+    This function should be evaluated as often as possible.
 
 #### Date
 
 Functions in this category must only be implemented by devices with support for real date/time.
 
- * `YEAR()`
+ * `YEAR(t)`
 
-    Takes no arguments and returns the current year (e.g. `1985`).
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding year (e.g. `1985`). If `t` is not supplied, returns the current year. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `MONTH()`
+ * `MONTH(t)`
 
-    Takes no arguments and returns the current month (`1` to `12`).
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding month (`1` to `12`). If `t` is not supplied, returns the current month. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `DAY()`
+ * `DAY(t)`
 
-    Takes no arguments and returns the current day of the month (`1` to `31`).
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding day (`1` to `31`). If `t` is not supplied, returns the current day. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `DOW()`
+ * `DOW(t)`
 
-    Takes no arguments and returns the current day of the week (Monday is `0`, Sunday is `6`).
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding day of week (Monday is `0`, Sunday is `6`). If `t` is not supplied, returns the current day of week. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `LDOM()`
+ * `LDOM(t)`
 
-    Takes no arguments and returns the last day of the current month (`1` to `31`).
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the last day of the corresponding month (`1` to `31`). If `t` is not supplied, returns the last day of the current month. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `HOUR()`
+ * `HOUR(t)`
 
-    Takes no arguments and returns the current hour (`0` to `23`). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding hour (`0` to `23`). If `t` is not supplied, returns the current hour. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `MINUTE()`
+ * `MINUTE(t)`
 
-    Takes no arguments and returns the current minute (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding minute (`0` to `59`). If `t` is not supplied, returns the current minute. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
- * `SECOND()`
+ * `SECOND(t)`
 
-    Takes no arguments and returns the current second (`0` to `59`). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding second (`0` to `59`). If `t` is not supplied, returns the current second. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
 
  * `MILLISECOND()`
 
     Takes no arguments and returns the current millisecond (`0` to `999`).
+    
+    This function should be evaluated as often as possible.
 
  * `DATE(ye, mo, da, ho, mi, se)`
 
-    Takes six arguments that represent the year, month, day, hour, minute and second that make up a full date with time. Returns the corresponding Unix timestamp. The local real date/time should be considered instead of `UTC`, if available.
-
+    Takes six arguments that represent the year, month, day, hour, minute and second that make up a full date with time. Returns the corresponding Unix timestamp, in seconds. The local real date/time should be considered instead of `UTC`, if available.
+    
  * `BOY(n)`
 
-    Returns the beginning of the `n`-th year, as Unix timestamp, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. The local real date/time should be considered instead of `UTC`, if available.
+    Returns the beginning of the `n`-th year, as Unix timestamp, in seconds, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
  * `BOM(n)`
 
-    Returns the beginning of the `n`-th month, as Unix timestamp, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    Returns the beginning of the `n`-th month, as Unix timestamp, in seconds, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
  * `BOW(n, s)`
 
-    Returns the beginning of the `n`-th week, as Unix timestamp, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0`. The local real date/time should be considered instead of `UTC`, if available.
+    Returns the beginning of the `n`-th week, as Unix timestamp, in seconds, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0`. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
  * `BOD(n)`
 
-    Returns the beginning of the `n`-th day, as Unix timestamp, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    Returns the beginning of the `n`-th day, as Unix timestamp, in seconds, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
  * `HMSINTERVAL(h1, m1, s1, h2, m2, s2)`
 
     Takes six arguments representing the hour, minute and second that make up a start moment and the hour, minute and second that make up a stop moment, respectively, inside a full day. Returns `true` if current time is between the start moment and stop moment (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
  * `MDINTERVAL(m1, d1, m2, d2)`
 
     Takes four arguments representing the month and day that make up a start date and the month and day that make up a stop date, respectively, inside a year. Returns `true` if current time is between the start date and stop date (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
+    
+    This function should be evaluated once every second.
 
 #### Time Processing
 
  * `DELAY(v, t)`
 
     Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+    
+    This function should be evaluated as often as possible.
 
  * `SAMPLE(v, t)`
 
     Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
+    
+    This function should be evaluated every `t` milliseconds.
 
  * `FREEZE(v, t)`
 
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated when timer starts.
+    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated only when timer starts.
+    
+    This function should be evaluated as often as possible while timer is active.
 
  * `HELD(v, k, t)`
 
-    Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result becomes `false` with the first change of value `v`.
+    Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result then becomes `false` with the first change of value `v`.
+    
+    This function should be evaluated as often as possible while `v` has been equal to `k` for less than `t` milliseconds.
 
  * `DERIV(v, t)`
  
@@ -1112,7 +1170,7 @@ Functions in this category must only be implemented by devices with support for 
 
     In a way, `SEQUENCE` is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
     
-    This function must be implemented only by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
+    This function must only be implemented by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
 
  * `LUT(x, x1, y1, x2, y2, ...)`
 
@@ -1121,7 +1179,23 @@ Functions in this category must only be implemented by devices with support for 
  * `LUTLI(x, x1, y1, x2, y2, ...)`
 
     Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the two pairs whose `xi` values are the closest to `x` and are lower than or equal to and, respectively, higher than or equal to `x`. Returns the `y` value obtained by *linear interpolation* of `x` between the two pairs. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
+    
+ * `HISTORY(p, t, m, d)`
 
+    Returns the historical value of port `p` at Unix timestamp `t`, in seconds. Given that it's often unlikely for a sampled value to be found at exact given timestamp, the closest value to `t` must be returned, according to the argument `m`. Considering the difference `diff(s)` between sampling time of sample `s` and `t`:
+    
+     * if `m` is strictly positive, the sample for which `diff(s)` is positive or zero, minimal and less than `m` must be considered, if such a sample exists
+     * if `m` is strictly negative, the sample for which `diff(s)` is negative or zero, maximal and greater than `m` must be considered, if such a sample exists
+     * if `m` is `0`, the sample for which `diff(s)` is positive or zero and minimal must be considered, if such a sample exists
+
+    Considered samples must also include the current port's value, if available, associated to current time.
+    
+    If no sample matching above conditions has been found, the default value specified in `d` must be returned.
+
+    Argument `p` must be a port reference.
+
+    This function must only be implemented by devices that support history (i.e. those that expose `"history"` in the `flags` attribute).
+    
 ### Examples
 
 The following expression represents the logically inverse value of port `gpio1`:
@@ -1358,7 +1432,7 @@ The following claims are used by a qToggle JWT token:
 
  * `usr` - the username as string, whose presence and value depend on the context
  * `ori` - the token origin: `"device"` for device-originated tokens and `"consumer"` for consumer-originated tokens
- * `iat` - the current Unix timestamp as integer number, included if real date/time is available
+ * `iat` - the current Unix timestamp, in seconds, as integer number, included if real date/time is available
  * `iss` - the issuer of the token, always set to `"qToggle"`
 
 The token may contain other claims.
