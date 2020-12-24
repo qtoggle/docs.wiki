@@ -1043,25 +1043,25 @@ Functions in this category must only be implemented by devices with support for 
     
  * `BOY(n)`
 
-    Returns the beginning of the `n`-th year, as Unix timestamp, in seconds, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument and returns the beginning of the `n`-th year, as Unix timestamp, in seconds, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. If `n` is not supplied, it must be considered `0` (i.e. current year). The local real date/time should be considered instead of `UTC`, if available.
     
     This function should be evaluated once every second.
 
  * `BOM(n)`
 
-    Returns the beginning of the `n`-th month, as Unix timestamp, in seconds, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument and returns the beginning of the `n`-th month, as Unix timestamp, in seconds, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current month). The local real date/time should be considered instead of `UTC`, if available.
     
     This function should be evaluated once every second.
 
  * `BOW(n, s)`
 
-    Returns the beginning of the `n`-th week, as Unix timestamp, in seconds, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0`. The local real date/time should be considered instead of `UTC`, if available.
+    Takes two optional arguments `n` and `s` and returns the beginning of the `n`-th week, as Unix timestamp, in seconds, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0` (default if not supplied). If `n` is not supplied, it must be considered `0` (i.e. current week). The local real date/time should be considered instead of `UTC`, if available.
     
     This function should be evaluated once every second.
 
  * `BOD(n)`
 
-    Returns the beginning of the `n`-th day, as Unix timestamp, in seconds, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument `n` and returns the beginning of the `n`-th day, as Unix timestamp, in seconds, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current day). The local real date/time should be considered instead of `UTC`, if available.
     
     This function should be evaluated once every second.
 
@@ -1093,7 +1093,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `FREEZE(v, t)`
 
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated only when timer starts.
+    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated only when timer starts. Initial value is `v` and timer is initially on.
     
     This function should be evaluated as often as possible while timer is active.
 
@@ -1101,7 +1101,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result then becomes `false` with the first change of value `v`.
     
-    This function should be evaluated as often as possible while `v` has been equal to `k` for less than `t` milliseconds.
+    This function should be evaluated as often as possible while `v` is equal to `k` for less than `t` milliseconds.
 
  * `DERIV(v, t)`
  
@@ -1164,7 +1164,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, ... (in milliseconds). The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
 
-    The reference moment should be the moment when the expression is assigned to the port.
+    The reference moment should be the moment when the expression state is reset.
 
     If the last delay is missing, it is considered `0`.
 
