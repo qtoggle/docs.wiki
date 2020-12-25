@@ -739,7 +739,7 @@ This reason should be used when a given function is not recognized. Field `detai
         "pos": <position>
     }
 
-The position is the start position of the unknown function name. First character in expression has position is `1`.
+The position is the start position of the unknown function name. First character in expression has position `1`.
 
 #### Invalid Number Of Arguments
 
@@ -751,7 +751,7 @@ This reason should be used when a given function is called with the wrong number
         "pos": <position>
     }
 
-The position is the start position of the function name. First character in expression has position is `1`.
+The position is the start position of the function name. First character in expression has position `1`.
 
 #### Invalid Argument
 
@@ -759,11 +759,12 @@ This reason should be used when a given function is called with an invalid argum
 
     "details": {
         "reason": "invalid-argument",
-        "token": "<argument-name>",
-        "pos": <position>
+        "token": "<function-name>",
+        "pos": <position>,
+        "num": <argument-number>
     }
 
-The position is the start position of the argument name. First character in expression has position is `1`. If the erroneous argument is a function, only the function name should be returned in `token`.
+The position is the start position of the argument name. First character in expression has position `1`. `num` indicates the invalid argument number, starting at `1`.
 
 #### Unbalanced Parentheses
 
@@ -774,7 +775,7 @@ This reason should be used when a closing parenthesis that has no opening pair i
         "pos": <position>
     }
 
-The position indicates the place where the unbalanced parenthesis was found. First character in expression has position is `1`.
+The position indicates the place where the unbalanced parenthesis was found. First character in expression has position `1`.
 
 #### Unexpected End
 
@@ -802,7 +803,7 @@ This reason should be used when an unexpected character is encountered in the ex
         "pos": <position>
     }
     
-The position indicates the place where the unexpected character was found. First character in expression has position is `1`.
+The position indicates the place where the unexpected character was found. First character in expression has position `1`.
 
 #### Too Long
 
