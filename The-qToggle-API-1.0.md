@@ -753,12 +753,12 @@ This reason should be used when a given function is called with the wrong number
 
 The position is the start position of the function name. First character in expression has position `1`.
 
-#### Invalid Argument
+#### Invalid Argument Kind
 
 This reason should be used when a given function is called with an invalid argument kind. Field `details` has the following format:
 
     "details": {
-        "reason": "invalid-argument",
+        "reason": "invalid-argument-kind",
         "token": "<function-name>",
         "pos": <position>,
         "num": <argument-number>
@@ -804,6 +804,14 @@ This reason should be used when an unexpected character is encountered in the ex
     }
     
 The position indicates the place where the unexpected character was found. First character in expression has position `1`.
+
+#### Empty
+
+This reason should be used when the given expression is empty (or contains only whitespace). Field `details` has the following format:
+
+    "details": {
+        "reason": "empty"
+    }
 
 #### Too Long
 
