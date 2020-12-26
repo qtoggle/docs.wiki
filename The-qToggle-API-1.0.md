@@ -701,13 +701,15 @@ Expressions are *case sensitive*. Any number of white space characters can be pr
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
-Functions may require that some of their arguments be represented by an expression of a particular kind, as indicated in their description.
+Functions may require that some of their arguments be represented by an expression of a particular kind, as indicated in their description. By default, functions accept any kind of arguments, except for port references, unless otherwise indicated.
 
 ### Expression Evaluation
 
-A value expression that belongs to an enabled port must be evaluated each time one of the ports that are referenced by the expression changes its value, as described in [Port Value Changes](#port-value-changes), but only if all directly referenced ports exist and are enabled.
+A value expression that belongs to an enabled port must be evaluated each time one of its port values change, as described in [Port Value Changes](#port-value-changes).
 
-Special care must be taken to prevent evaluation loops. In particular, if an expression references its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+
+The evaluation of a disabled port's value must be treated as an unavailable value.
 
 After evaluation of a value expression, the resulted value must be written to its associated port.
 
@@ -1150,6 +1152,14 @@ Functions in this category must only be implemented by devices with support for 
 
 #### Various
 
+ * `AVAILABLE(v)`
+ 
+    Returns `true` if `v` is an available value and `false` otherwise.
+
+ * `DEFAULT(v, d)`
+ 
+    Returns `v` if `v` is available and `d` otherwise. Equivalent to `IF(AVAILABLE(v), v, d)`.
+
  * `ACC(v, a)`
  
     Accumulates changes in `v`, using `a` as previous accumulator value. Calculates the difference from current `v` and last evaluated value for `v`. Adds the difference to `a` and returns the value.
@@ -1180,6 +1190,8 @@ Functions in this category must only be implemented by devices with support for 
     In a way, `SEQUENCE` is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
     
     This function must only be implemented by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
+    
+    This function should be evaluated as often as possible.
 
  * `LUT(x, x1, y1, x2, y2, ...)`
 
@@ -1189,19 +1201,21 @@ Functions in this category must only be implemented by devices with support for 
 
     Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the two pairs whose `xi` values are the closest to `x` and are lower than or equal to and, respectively, higher than or equal to `x`. Returns the `y` value obtained by *linear interpolation* of `x` between the two pairs. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
     
- * `HISTORY(p, t, m, d)`
+ * `HISTORY(p, t, d)`
 
-    Returns the historical value of port `p` at Unix timestamp `t`, in seconds. Given that it's often unlikely for a sampled value to be found at exact given timestamp, the closest value to `t` must be returned, according to the argument `m`. Considering the difference `diff(s)` between sampling time of sample `s` and `t`:
+    Returns the historical value of port `p` at Unix timestamp `t`, in seconds. Given that it's often unlikely for a sampled value to be found at exact given timestamp, the closest value to `t` must be returned, according to the argument `d`. Considering the difference `diff(s)` between sampling time of sample `s` and `t`:
     
-     * if `m` is strictly positive, the sample for which `diff(s)` is positive or zero, minimal and less than `m` must be considered, if such a sample exists
-     * if `m` is strictly negative, the sample for which `diff(s)` is negative or zero, maximal and greater than `m` must be considered, if such a sample exists
-     * if `m` is `0`, the sample for which `diff(s)` is positive or zero and minimal must be considered, if such a sample exists
+     * if `d` is strictly positive, the sample for which `diff(s)` is positive or zero, minimal and less than `d` must be considered, if such a sample exists
+     * if `d` is strictly negative, the sample for which `diff(s)` is negative or zero, maximal and greater than `d` must be considered, if such a sample exists
+     * if `d` is `0`, the sample for which `diff(s)` is positive or zero and minimal must be considered, if such a sample exists
 
     Considered samples must also include the current port's value, if available, associated to current time.
     
-    If no sample matching above conditions has been found, the default value specified in `d` must be returned.
+    If no sample matching above conditions has been found, the expression value is unavailable.
 
     Argument `p` must be a port reference.
+    
+    This function should be evaluated once every second.
 
     This function must only be implemented by devices that support history (i.e. those that expose `"history"` in the `flags` attribute).
     
