@@ -705,7 +705,7 @@ Functions may require that some of their arguments be represented by an expressi
 
 ### Expression Evaluation
 
-A value expression that belongs to an enabled port must be evaluated each time one of its port values change, as described in [Port Value Changes](#port-value-changes).
+A value expression that belongs to an enabled port must be evaluated each time one of its port values change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port.
 
 Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
