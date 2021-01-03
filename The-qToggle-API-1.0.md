@@ -2524,7 +2524,7 @@ Device's response:
 
 #### `POST /ports`
 
-Adds a new virtual port to the device. The port must have the attribute `enabled` set to `true` right after being added. The initial value must be `0` for number ports (or the minimal value, if supplied) and `false` for boolean ports.
+Adds a new virtual port to the device. The port must have the attribute `enabled` set to `true` right after being added. The initial value must be unavailable (`null`).
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by inspecting the attribute `virtual_ports`.
 
