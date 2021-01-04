@@ -2885,7 +2885,11 @@ Device's response:
 
 Returns a slice of the value history of a port. For more details, see the [History](#history) mechanism.
 
-The three query arguments, `from`, `to` and `limit` are used to determine the slice of records to be returned. All records with timestamps between `from` (inclusively) and `to` (exclusively) must be considered, but no more than `limit` records (starting at `from`) must be returned. The records must be sorted by timestamp, in ascending order.
+There are two ways in which this API endpoint can be used, depending on the supplied query arguments: obtaining a slice of records between two moments in time and obtaining a list of records corresponding to a list of supplied moments.
+
+To retrieve a slice of records, the query arguments `from`, `to` and `limit` are used to determine the interval of time and (maximum) amount of records to be returned. All records with timestamps between `from` (inclusively) and `to` (exclusively) must be considered, but no more than `limit` records (starting at `from`) must be returned. The records must be sorted by timestamp, in ascending order.
+
+To retrieve the records corresponding to a list of given moments, the query argument `timestamps` is used to supply the list of moments. For each moment in the list, the closest record having a sampling timestamp equal or less than the given moment must be returned. The order of the returned list must correspond to the order of the input timestamps. If no record matching the timestamp condition can be found, a `null` element must be returned for that timestamp.
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"history"` value in the `flags` device attribute.
 
@@ -2899,9 +2903,12 @@ This API function requires at least `viewonly` access level.
 
 **Request** has the following query arguments:
 
- * `from` is a positive number indicating the start of the interval, given as number of milliseconds since Epoch.
+ * `from` is an optional, positive number indicating the start of the interval, given as number of milliseconds since Epoch.
  * `to` is an optional, positive number indicating the stop of the interval, given as number of milliseconds since Epoch; if not supplied, the current timestamp must be assumed.
  * `limit` is an optional, positive number indicating the maximum number of records to be returned; valid values range from `1` to `10000`; if not supplied, the default value of `1000` must be used.
+ * `timestamps` is an optional, comma-separated list of timestamps, given as numbers of milliseconds since Epoch (e.g. `1605381337123,1605381347123,1605381357123`). At least `100` values must be accepted.
+ 
+If both `timestamps` and another query argument (indicating a slice) are supplied, `timestamps` takes precedence. At least one of `timestamp` and `from` arguments must be specified.
  
 **Response** has the following body:
 
@@ -2923,6 +2930,7 @@ This API function requires at least `viewonly` access level.
          * `"from"` - `from` is not a positive integer
          * `"to"` - `to` is not a positive integer
          * `"limit"` - `limit` is not an integer between `1` and `10000`
+         * `"timestamps"` - `timestamps` is not a list of comma-separated positive integers
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
 
