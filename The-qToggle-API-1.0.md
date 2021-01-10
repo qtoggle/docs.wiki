@@ -840,6 +840,8 @@ For literal boolean values, the following names are defined:
 
 Most of the functions are mandatory for all implementations. There are a few functions, however, that must only be implemented by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
 
+If any argument of a function is unavailable, the function must be evaluated as unavailable as well, unless otherwise specified.
+
 The following functions must be supported by all implementations that accept expressions, unless stated otherwise.
 
 #### Arithmetic
@@ -1138,7 +1140,7 @@ Functions in this category must only be implemented by devices with support for 
     
     Minimum `n` value is `1`, while maximum is left to the implementation.
     
-    If less than `n` values are available, filtering is applied on all available values.
+    If less than `n` values have been gathered so far, filtering is applied on all values.
 
  * `FMEDIAN(v, n, t)`
  
@@ -1148,7 +1150,7 @@ Functions in this category must only be implemented by devices with support for 
     
     Minimum `n` value is `1`, while maximum is left to the implementation.
     
-    If less than `n` values are available, filtering is applied on all available values.
+    If less than `n` values have been gathered so far, filtering is applied on all values.
 
 #### Various
 
