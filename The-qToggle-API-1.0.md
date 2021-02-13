@@ -1317,7 +1317,11 @@ The following status codes are common for all API functions:
 
  * `201 OK`
 
-    This status is returned after a successful creational API. The response body represents the created entity.
+    This status is returned after a successful creational API call. The response body represents the created entity.
+
+ * `202 Accepted`
+
+    This status is returned after a successful API call whose processing couldn't be completed right away. The response body depends on the API function.
 
  * `204 No Content`
 
@@ -2764,8 +2768,6 @@ Device's response:
 
 Sets the value of a port. The port's attributes `enabled` and `writable` must be `true` for this function to succeed. The value type must match the port type and will be written to the port right away; the request is responded *after* writing is complete.
 
-If the port value hasn't changed after the writing is complete (i.e. the port is written a value but reads the old value), the device should trigger a `value-change` event for that port, even though port value stays the same. This is to inform the consumer calling `PATCH /ports/{id}/value` that the written value was ignored.
-
 This API function requires at least `normal` access level.
 
 **Path** has the following arguments:
@@ -2782,6 +2784,7 @@ This API function requires at least `normal` access level.
 
 **Particular status codes**:
 
+ * `202 Accepted` - the port value hasn't been applied right away (i.e. the port has been supplied the new value, but it still reads the old value)
  * `400 Bad Request` - `error` field values:
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"invalid-value"` - the value supplied is invalid (see [Value Validation](#value-validation))
