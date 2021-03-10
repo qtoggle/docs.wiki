@@ -1648,7 +1648,7 @@ The optional [`GET /listen`](#get-listen) API function allows implementing so-ca
 
 A listening *session* is made up of repetitive listen requests issued by the same consumer with relatively small pauses between them. A consumer must identify its session at every listen request using the `Session-Id` header. Ideally, listen requests should have no pause between them, but in reality, the network latency as well as the non-negligible processing time will induce small systematic pauses during which events may be lost. The role of these sessions is to allow the device to store events between successive listen requests and to serve them to the consumer's next listen request.
 
-The session must be preserved after the listen request has been responded, until a new listen response with the same `Session-Id` header is received. However, in the absence of a new request, the session should be deleted after a number of seconds equal to the last listen timeout used by the consumer.
+The session must be preserved after the listen request has been responded for a period of time equal to at least the session's timeout.
 
 The maximum number of simultaneous listen sessions is left to the implementation and will also dictate the maximum number of supported parallel listen requests. If this limit has been reached and a listen request for a new session is received, the device should choose one of the existing sessions and close it by immediately responding to the corresponding request.
 
