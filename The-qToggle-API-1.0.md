@@ -705,9 +705,9 @@ Functions may require that some of their arguments be represented by an expressi
 
 ### Expression Evaluation
 
-A value expression that belongs to an enabled port must be evaluated each time one of its port values change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port.
+A value expression that belongs to an enabled port must be evaluated each time one of the port values from the expression change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port.
 
-Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
+Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its assigned port, the expression must not be reevaluated when that port's value changes, if the value change has been triggered by the evaluation of the port's expression itself. To this end, implementations should keep track of the reason of value change, as described in [Port Value Changes](#port-value-changes).
 
 The evaluation of a disabled port's value must be treated as an unavailable value.
 
@@ -1161,6 +1161,18 @@ Functions in this category must only be implemented by devices with support for 
  * `DEFAULT(v, d)`
  
     Returns `v` if `v` is available and `d` otherwise. Equivalent to `IF(AVAILABLE(v), v, d)`.
+
+ * `RISING(v)`
+ 
+    Returns `true` if value `v` has just become non-zero or `true`, compared to the previous value, or `false` otherwise.
+    
+    Initial value (when the last `v` value is not known) is `false`.
+
+ * `FALLING(v)`
+ 
+    Returns `true` if value `v` has just become zero or `false`, compared to the previous value, or `false` otherwise.
+    
+    Initial value (when the last `v` value is not known) is `false`.
 
  * `ACC(v, a)`
  
