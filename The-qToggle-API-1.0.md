@@ -1122,7 +1122,7 @@ Functions in this category must only be implemented by devices with support for 
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Initial value (when the last `v` value is not known) is `0`.
+    Initial result (when the last `v` value is not known) is `0`.
 
  * `INTEG(v, a, t)`
 
@@ -1130,7 +1130,7 @@ Functions in this category must only be implemented by devices with support for 
     
     The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
     
-    Initial value (when the last `v` value is not known) is `a`.
+    Initial result (when the last `v` value is not known) is `a`.
 
  * `FMAVG(v, n, t)`
  
@@ -1164,21 +1164,21 @@ Functions in this category must only be implemented by devices with support for 
 
  * `RISING(v)`
  
-    Returns `true` if value `v` has just become non-zero or `true`, compared to the previous value, or `false` otherwise.
+    Returns `true` if value `v` is strictly greater than the last value, or `false` otherwise.
     
-    Initial value (when the last `v` value is not known) is `false`.
+    Initial result (when the last `v` value is not known) is `false`.
 
  * `FALLING(v)`
  
-    Returns `true` if value `v` has just become zero or `false`, compared to the previous value, or `false` otherwise.
+    Returns `true` if value `v` is strictly lower than the last value, or `false` otherwise.
     
-    Initial value (when the last `v` value is not known) is `false`.
+    Initial result (when the last `v` value is not known) is `false`.
 
  * `ACC(v, a)`
  
     Accumulates changes in `v`, using `a` as previous accumulator value. Calculates the difference from current `v` and last evaluated value for `v`. Adds the difference to `a` and returns the value.
     
-    Initial value (when the last `v` value is not known) is `a`.
+    Initial result (when the last `v` value is not known) is `a`.
 
  * `ACCINC(v, a)`
  
