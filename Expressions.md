@@ -198,4 +198,4 @@ A thermostat is normally a closed loop between a temperature sensor and an actua
 
 Supposing a working schedule of 9 to 17, from Monday till Friday, following expression keeps the doors locked outside working schedule:
 
-    door_locked.exp = "NOT(AND(GTE(DOW(), 0), LTE(DOW(), 4), HMSINTERVAL(9, 0, 16, 59)))"
+    door_locked.exp = "NOT(AND(GTE(DOW(), 0), LTE(DOW(), 4), HMSINTERVAL(9, 0, 0, 16, 59, 59)))"
