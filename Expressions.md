@@ -25,7 +25,7 @@
 
 ## About
 
-Simply put, expressions are formulas that can dictate the value of ports. Just as cell formulas allow adding some kind of logic in an Excel-like spreadsheet, expressions form the basis of automation in qToggle. Expressions are an optional feature of a qToggle device, as defined by the [qToggle API](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expressions).
+Simply put, expressions are formulas that can dictate the value of ports. Just as cell formulas allow adding some kind of logic in an Excel-like spreadsheet, expressions form the basis of automation in qToggle. Expressions are an optional feature of a qToggle device, as defined by the [qToggle API](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#expressions).
 
 By setting an expression to a port, the port value will be set to whatever the expression evaluates to. Using expression allows creating dependencies between ports, effectively enabling the user to build complex automation scenarios. When using a hub to control slave devices, one can create dependencies between different devices.
 
@@ -52,15 +52,15 @@ Expressions can be classified as folows:
 
 Value expressions are the ones that most users are looking for. They dictate the value written to ports while potentially depending on other ports.
 
-_Device-level_ expressions are defined inside (slave) device and may only refer to that device's ports. They allow creating logic that is limited to a particular device. Device-level expressions have the advantage of being fast, often  real-time, given that they are evaluated inside the device. However, one cannot create logic between two separate devices using this type of expressions. A device-level expression is set to a port using the [`expression`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expression) attribute.
+_Device-level_ expressions are defined inside (slave) device and may only refer to that device's ports. They allow creating logic that is limited to a particular device. Device-level expressions have the advantage of being fast, often  real-time, given that they are evaluated inside the device. However, one cannot create logic between two separate devices using this type of expressions. A device-level expression is set to a port using the [`expression`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#expression) attribute.
 
 _Hub-level_ expressions are defined on a hub and may refer to ports from different slave devices that are managed by the hub. They may also refer to ports belonging to the hub itself. While this type of expressions allows creating complex logic involving many devices, their speed is considerably slower. They are practically limited by all network message exchanges required to pass the information between devices. A hub-level expression is set to a port using [`device_expression`](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.0#expressions) attributes.
 
 ### Transform Expressions
 
-Transform expressions are used to apply simple transformations to values read from or written to ports. A transform expression may only depend on the port to which it is applied. A _transform-read_ expression will alter the raw value read from the port before supplying it further, while a _transform-write_ expression will alter the value written to the port. A transform-read expression is set to a port using the [`transform_read`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#transform_read) attribute.
+Transform expressions are used to apply simple transformations to values read from or written to ports. A transform expression may only depend on the port to which it is applied. A _transform-read_ expression will alter the raw value read from the port before supplying it further, while a _transform-write_ expression will alter the value written to the port. A transform-read expression is set to a port using the [`transform_read`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#transform_read) attribute.
 
-When setting a transform-write expression, you'll probably want to set its transform-read expression to the inverse formula. For example, if a functionality that is available on port `gpio1` is _active low_ (meaning that it's considered active when its value is `0` or `false`), you'll probably want to have the read value negated before being used by qToggle. The same applies when writing a value to the port. A transform-read expression is set to a port using the [`transform_write`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#transform_write) attribute.
+When setting a transform-write expression, you'll probably want to set its transform-read expression to the inverse formula. For example, if a functionality that is available on port `gpio1` is _active low_ (meaning that it's considered active when its value is `0` or `false`), you'll probably want to have the read value negated before being used by qToggle. The same applies when writing a value to the port. A transform-read expression is set to a port using the [`transform_write`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#transform_write) attribute.
 
 Other uses of transform expressions include applying correction offsets or measurement unit transformations.
 
@@ -97,7 +97,7 @@ An expression may refer to one or more ports. A port reference starts with a `$`
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
-Check out the list of [functions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#functions) defined by the API specifications. Keep in mind that some of these functions are optional and thus may not be available in certain conditions.
+Check out the list of [functions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#functions) defined by the API specifications. Keep in mind that some of these functions are optional and thus may not be available in certain conditions.
 
 Here are a few examples of function calls: `ADD($vport1, 2.5)`, `IF(GT($adc0, 500), 1, -1)`, `MAX($vport1, $vport2, $vport3)`.
 
@@ -122,7 +122,7 @@ Here's a list of possible validation errors:
  * unexpected character
  * too long
  
-See [expression validation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expression-validation) for more details.
+See [expression validation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#expression-validation) for more details.
 
 
 ## Understanding Expression Evaluation
@@ -139,11 +139,11 @@ Rules for evaluating value expressions are on the other hand a bit more complex.
 
 Devices keep track of the reason of value changes for each port. Here are the main reasons for a port value change:
  * native/hardware (the physical port value has changed)
- * an API call (see [`PATCH /ports/{id}/value`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#patch-portsidvalue))
- * a new sequence value (see [`PATCH /ports/{id}/sequence`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#patch-portsidsequence))
+ * an API call (see [`PATCH /ports/{id}/value`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#patch-portsidvalue))
+ * a new sequence value (see [`PATCH /ports/{id}/sequence`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#patch-portsidsequence))
  * value expression evaluation
 
-For more details, see [expression evaluation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expression-evaluation).
+For more details, see [expression evaluation](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#expression-evaluation).
 
 
 ## Common Use Cases

@@ -60,7 +60,7 @@ Ports can accept two types of values: *boolean* (logic) values and *numeric* val
 
 *Virtual* ports are a special kind of ports, in that they don't represent a peripheral, but they are rather used for value storage, similarly to registers.
 
-For more details, see the [Ports](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#ports) section of the API specifications.
+For more details, see the [Ports](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#ports) section of the API specifications.
 
 ### Attributes
 
@@ -70,7 +70,7 @@ There is a set of *standard* attributes whose meaning is well defined by the API
 
 Non-standard, *additional* attributes are often exposed by ports and devices. Their meanings are described by definitions that are supplied by the device.
 
-For more details, see the [Attributes](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#attributes) section of the API specifications.
+For more details, see the [Attributes](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#attributes) section of the API specifications.
 
 
 ## The Power Of qToggle
@@ -98,7 +98,7 @@ qToggle implements three roles that dictate the access level:
  * *normal* role has no access to the configuration, but can read from or write to ports
  * *view-only* role can only read the values of ports
  
-For more details, see the [Authentication](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#authentication) section of the API specifications.
+For more details, see the [Authentication](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#authentication) section of the API specifications.
 
 ### Automation
 
@@ -106,7 +106,7 @@ You can add rules that decide port values based on various conditions. Basically
 
 Expressions can be set at device level or at hub level. Expressions on a device are very fast but can only depend on the ports present on the device. When setting an expression at hub level, you can include ports of any device that is known by the hub, effectively implementing relations between different devices.
 
-For more details, see the [Expressions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#expressions) section of the API specifications.
+For more details, see the [Expressions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#expressions) section of the API specifications.
 
 ### Notifications
 
@@ -115,7 +115,7 @@ If consumers need to be notified about *events* that take place on the device (s
  * *webhooks*
  * *polling*, which is the least efficient but easy to implement
 
-For more details, see the [Notifications](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#notifications) section of the API specifications.
+For more details, see the [Notifications](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#notifications) section of the API specifications.
 
 ### Firmware Updates
 
@@ -127,12 +127,12 @@ qToggle setups are usually deployed on top of private networks, preventing devic
 
 If port forwarding is not desired or impossible, qToggle devices can be set to open themselves a connection to an external, public server and to wait for API requests. This mechanism is generally known as *reverse HTTP* and allows making HTTP requests to a device inside a private network without forwarding any port.
 
-For more details, see the [Reverse API Calls Mechanism](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#the-reverse-api-calls-mechanism).
+For more details, see the [Reverse API Calls Mechanism](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#the-reverse-api-calls-mechanism).
 
 
 ## API Usage Examples
 
-This section will show some common usages of the qToggle API. For a complete documentation on API calls, see [API Functions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.0#api-functions)
+This section will show some common usages of the qToggle API. For a complete documentation on API calls, see [API Functions](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#api-functions)
 
 ### Playground Setup
 
