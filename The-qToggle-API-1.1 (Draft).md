@@ -23,7 +23,7 @@
     - [Expression Validation](#expression-validation)
     - [Data Types](#data-types)
     - [Literal Values](#literal-values)
-    - [Functions](#functions)
+    - [Available Functions](#available-functions)
     - [Examples](#examples)
   - [Messages](#messages)
     - [The JSON Format](#the-json-format)
@@ -710,29 +710,15 @@ All three attributes use the same expression syntax. The maximum length of an ex
 In other words, an expression may be one of the following kinds:
 
  * literal values
- * port values represented by the port identifier preceded by a `$` sign; if the port identifier is omitted, the expression refers to the port to which it is assigned
+ * port values represented by the port identifier preceded by a `$` sign; if the port identifier is omitted, the expression refers to the port to which it is assigned, being refered to as a *self port expression*
  * port references represented by the port identifier preceded by an `@` sign; if the port identifier is omitted, the expression refers to the port to which it is assigned
  * functions whose arguments are themselves expressions
 
-Expressions are *case sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names.
+Expressions are *case-sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names.
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
 Functions may require that some of their arguments be represented by an expression of a particular kind, as indicated in their description. By default, functions accept any kind of arguments, except for port references, unless otherwise indicated.
-
-### Expression Evaluation
-
-A value expression that belongs to an enabled port must be evaluated each time one of the port values from the expression change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port, or when the port becomes enabled.
-
-Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its assigned port, the expression must not be reevaluated when the only dependency that changed is that port's value.
-
-The evaluation of a disabled port's value must be treated as an *unavailable* value.
-
-After evaluation of a value expression, the resulted value must be written to its associated port.
-
-Some functions may have additional evaluation triggers, indicated in their description.
-
-Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively. However, all port writes and reads must pass through `transform_write` and `transform_read`, respectively.
 
 ### Expression Validation
 
@@ -840,11 +826,35 @@ This reason should be used when the given expression length exceeds maximum supp
         "reason": "too-long"
     }
 
-### Data Types
+### Expression Evaluation
+
+Expressions are evaluated upon specific triggers and the resulted value is then used to decide a port's read or written value.
+
+#### Evaluation Triggers
+
+A value expression that belongs to an enabled port must be evaluated each time one of the port values from the expression change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port and when the respective port becomes enabled.
+
+Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its assigned port, the expression must not be reevaluated when the only dependency that changed is that port's value.
+
+The evaluation of a disabled port's value must be treated as an *unavailable* value.
+
+Some functions may have additional evaluation triggers, indicated in their description.
+
+Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively. However, all port writes and reads must pass through `transform_write` and `transform_read`, respectively.
+
+#### Evaluation Result
+
+The rules by which the result of an expression is determined depends on the expression kind. Below are the expression kinds and the way their value must be determined.
+
+After evaluation of a value expression, the resulted value must be written to its associated port, but only if the evaluated value differs from the port's current value.
+
+#### Data Types
 
 When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
 
-### Literal Values
+#### Literal Value Expressions
+
+Literal expressions are those whose result is immediate.
 
 Literal numbers are expressed in base `10` and can optionally be preceded by a `-` minus sign. The decimal separator is the `.` dot character.
 
@@ -853,11 +863,27 @@ For literal boolean values, the following names are defined:
  * `false` is the logical false value
  * `true` is the logical true value
 
-### Functions
+#### Function Expressions
+
+The result of a function expression is determined by calling the respective function with the given set of arguments. The actual result value depends on each function, as indicated in the [Available Functions](#available-functions) section.
+
+If any argument of a function is *unavailable*, the function must be evaluated as *unavailable* as well, unless otherwise specified for that function.
+
+#### Port Value Expressions
+
+The result of a port value expression is the current value of that port when the expression is evaluated.
+
+On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
+
+One exception to the above rule is the self port expression, `$`: this kind of expressions must always evaluate to the most recent known value of the port. When a port depends on itself, this ensures that the port is not accidentally written an older, outdated value of itself.
+
+#### Port Reference Expressions
+
+Result of a port reference must be *unavailable*, unless passed an argument to a function.
+
+### Available Functions
 
 Most of the functions are mandatory for all implementations. There are a few functions, however, that must only be implemented by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
-
-If any argument of a function is *unavailable*, the function must be evaluated as *unavailable* as well, unless otherwise specified.
 
 The following functions must be supported by all implementations that accept expressions, unless stated otherwise.
 
