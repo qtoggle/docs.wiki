@@ -868,6 +868,8 @@ For literal boolean values, the following names are defined:
  * `false` is the logical false value
  * `true` is the logical true value
 
+The special keyword `unavailable` represents a literal expression that is evaluated to *unavailable*.
+
 #### Function Expressions
 
 The result of a function expression is determined by calling the respective function with the given set of arguments. The actual result value depends on each function, as indicated in the [Available Functions](#available-functions) section.
