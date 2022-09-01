@@ -311,7 +311,7 @@ The following flags are defined:
  * `"listen"` indicates whether the optional [Listening](#listening) mechanism is supported or not.
  * `"reverse"` indicates whether the optional [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism) is supported or not.
  * `"sequences"` indicates whether the optional value sequences are supported or not.
- * `"ssl"` indicates whether the optional [HTTPS](#https) scheme is supported or not.
+ * `"tls"` indicates whether the optional [HTTPS](#https) scheme is supported or not.
  * `"webhooks"` indicates whether the optional [Webhooks](#webhooks) are supported or not.
  
 Aside from these defined flags, the device may expose other flags.
@@ -1471,7 +1471,7 @@ If a request arrives before the completion of the previous one, the implementati
 
 Secure HTTP connections may be supported by devices. Whether a device may act as an HTTPS server is beyond the scope of this document, as it doesn't affect the API in any way. When it comes to [Webhooks](#webhooks) and [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism), however, the device could be configured to connect to an HTTPS server.
 
-Whether this is supported or not is advertised by device through the [`GET /device`](#get-device) API function. If SSL support is enabled, in order for the device to use it, the `"https"` scheme should be used when configuring [Webhooks](#webhooks) or [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism). If SSL is not supported by the device, the only accepted scheme should be `"http"`.
+Whether this is supported or not is advertised by device through the [`GET /device`](#get-device) API function. If TLS support is enabled, in order for the device to use it, the `"https"` scheme should be used when configuring [Webhooks](#webhooks) or [The Reverse API Calls Mechanism](#the-reverse-api-calls-mechanism). If TLS is not supported by the device, the only accepted scheme should be `"http"`.
 
 
 ## Authentication
@@ -1737,7 +1737,7 @@ The corresponding API functions are:
 
 The webhooks configuration is defined by the following parameters required to make the HTTP request:
 
- * `scheme` determines the transport protocol used and can be either `"http"` or `"https"`; for devices that don't support SSL, the only accepted value should be `"http"`.
+ * `scheme` determines the transport protocol used and can be either `"http"` or `"https"`; for devices that don't support TLS, the only accepted value should be `"http"`.
  * `host` is the consumer's host (the HTTP server in this case); this can be either an IP address or a domain name.
  * `port` is the consumer's TCP port.
  * `path` is the request path (including any query arguments).
@@ -1804,7 +1804,7 @@ When called through a reverse HTTP connection, the [`GET /listen`](#get-listen) 
 
 The parameters required for the reverse API call are:
 
- * `scheme` determines the transport protocol used and can be either `"http"` or `"https"`; for devices that don't support SSL, the only accepted value should be `"http"`.
+ * `scheme` determines the transport protocol used and can be either `"http"` or `"https"`; for devices that don't support TLS, the only accepted value should be `"http"`.
  * `host` is the consumer's host (HTTP server in this case); this can be either an IP address or a domain name.
  * `port` is the consumer's TCP port.
  * `path` is the path to request (including any fixed query arguments).
