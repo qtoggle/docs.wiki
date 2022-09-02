@@ -1243,6 +1243,13 @@ Functions in this category must only be implemented by devices with support for 
 
     Previously returned value is initially considered `false`.
 
+ * `ONOFFAUTO(v, a)`
+ 
+    Helps building on/off/auto selection buttons, returning:
+     * `true` if `v` is strictly greater than `0`
+     * `false` if `v` is strictly less than `0`
+     * `a` if `v` is equal to `0`
+    
  * `SEQUENCE(v1, d1, ...)`
 
     Returns the *current* value in a sequence of values `v1`, `v2`, ... with delays `d1`, `d2`, ... (in milliseconds). The current value is determined by evaluating the delay passed since an initial reference moment and comparing it to the cumulated delays in the sequence. The delay passed is computed modulo the sum of sequence delays, giving a *repeat* effect.
