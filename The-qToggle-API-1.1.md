@@ -1100,6 +1100,18 @@ Functions in this category must only be implemented by devices with support for 
     
     This function should be evaluated as often as possible.
 
+ * `MINUTEDAY(t)`
+
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding minute inside the day (`0` to `1439`). If `t` is not supplied, returns the current minute of the day. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
+
+ * `SECONDDAY(t)`
+
+    Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding second inside the day (`0` to `86399`). If `t` is not supplied, returns the current second of the day. The local real date/time should be considered instead of `UTC`, if available.
+    
+    If no argument is given, this function should be evaluated once every second.
+
  * `DATE(ye, mo, da, ho, mi, se)`
 
     Takes six arguments that represent the year, month, day, hour, minute and second that make up a full date with time. Returns the corresponding Unix timestamp, in seconds. The local real date/time should be considered instead of `UTC`, if available.
