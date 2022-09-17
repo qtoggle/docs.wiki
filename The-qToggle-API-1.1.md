@@ -882,7 +882,7 @@ The result of a port value expression is the current value of that port when the
 
 On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
 
-One exception to the above rule is the self port expression, `$`: this kind of expressions must always evaluate to the most recent known value of the port. When a port depends on itself, this ensures that the port is not accidentally written an older, outdated value of itself.
+One exception to the above rule is the self port expression, `$`, when not used as a transform expression: this type of expressions must always evaluate to the most recent known value of the port. When a port depends on itself, this ensures that the port is not accidentally written an older, outdated value of itself.
 
 #### Port Reference Expressions
 
