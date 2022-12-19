@@ -2263,7 +2263,7 @@ This API function requires `admin` access level.
      * `"restarting"` - device will soon restart
      * `"error"` - an error occurred during the firmware update process
 
-Fields `latest_version`, `latest_date` and `latest_url` may not be included in case respective information cannot be obtained. They should be omitted when status is not `"idle"`.
+Fields `latest_version`, `latest_date` and `latest_url` may not be included in case respective information cannot be obtained. They should be omitted when status is not `"idle"` or `"error"`.
 
 Version string format as well as the comparison between versions is an implementation choice.
 
