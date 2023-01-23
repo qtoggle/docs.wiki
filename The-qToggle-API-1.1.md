@@ -518,10 +518,15 @@ This `number` attribute is not modifiable.
 
 #### `config_name`
 
-This attribute indicates a particular configuration of the device (e.g. a certain type of thermostat). The attribute may be used by consumers to provision the device with a default configuration as well as by devices themselves for autoconfiguration and self-provisioning.
+This attribute indicates a particular configuration of the device (e.g. a certain type of thermostat, smart switch, etc). The attribute may be used by consumers to provision the device with a default configuration as well as by devices themselves for autoconfiguration and self-provisioning.
 
 This `string` attribute is modifiable.
 
+#### `firmware_auto_update`
+
+When this attribute is `true`, the device will automatically handle firmware updates. The device should check for new firmware releases at regular intervals, decided by the implementation.
+
+This `boolean` attribute is modifiable.
 
 ## Standard Port Attributes
 
