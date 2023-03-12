@@ -356,6 +356,8 @@ This attribute should be exposed by devices that support real date/time to allow
 
 The local time zone is expressed as a IANA *tzdata* string in the following format: `Area/Location`.
 
+The client should consider a list of choices for this attribute that is up to date with timezones published by IANA: https://www.iana.org/time-zones.
+
 This `string` attribute is modifiable.
 
 #### `ip_address`
