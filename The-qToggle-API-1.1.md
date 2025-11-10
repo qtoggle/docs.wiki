@@ -1167,6 +1167,12 @@ Functions in this category must only be implemented by devices with support for 
     
     This function should be evaluated as often as possible.
 
+ * `TIMER(v, v1, v2, t)`
+
+    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is active and `v2` while timer is inactive.
+    
+    This function should be evaluated as often as possible.
+
  * `SAMPLE(v, t)`
 
     Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
