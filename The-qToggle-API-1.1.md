@@ -844,7 +844,7 @@ Transform expressions, represented by the `transform_write` and `transform_read`
 
 The rules by which the result of an expression is determined depends on the expression kind. Below are the expression kinds and the way their value must be determined.
 
-After evaluation of a value expression, the resulted value must be written to its associated port, but only if the evaluated value differs from the port's current value.
+After evaluation of a value expression, the resulted value must be written to its associated port, but only if the evaluated value differs from the port's current value. An *Unavailable* result must not be written to the port, but instead must be ignored.
 
 #### Data Types
 
@@ -879,7 +879,7 @@ One exception to the above rule is the self port expression, `$`, when not used 
 
 #### Port Reference Expressions
 
-Result of a port reference must be *unavailable*, unless passed an argument to a function.
+Result of a port reference must be *unavailable*, unless passed as an argument to a function.
 
 ### Available Functions
 
