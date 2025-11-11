@@ -734,15 +734,11 @@ Functions may require that some of their arguments be represented by an expressi
 
 ### Expression Validation
 
-Additional checks should be performed by the device to detect circular dependencies when a value expression is set. A port's value expression can however depend directly on the port itself without creating a circular dependency; in this case, the new value will in fact depend on the current value of that port. For example, the following value expression, when associated to port `gpio0`, must be evaluated when `gpio1` or `gpio2` change but not when `gpio0` changes:
-
-    IF(OR($gpio1, $gpio2), NOT($), $)
-
 The following expressions are considered invalid and must not be associated to a port:
 
  * expressions that are not syntactically correct
+ * expressions containing functions having wrong number of arguments
  * expressions containing functions whose arguments do not respect the required expression kind
- * expressions that create circular dependencies
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
@@ -802,14 +798,6 @@ This reason should be used when expression parsing ended but not all parentheses
         "reason": "unexpected-end"
     }
 
-#### Circular Dependency
-
-This reason should be used when a loop is detected in the dependency graph of the expressions. Field `details` has the following format:
-
-    "details": {
-        "reason": "circular-dependency"
-    }
-
 #### Unexpected Character
 
 This reason should be used when an unexpected character is encountered in the expression. Field `details` has the following format:
@@ -845,8 +833,6 @@ Expressions are evaluated upon specific triggers and the resulted value is then 
 #### Evaluation Triggers
 
 A value expression that belongs to an enabled port must be evaluated each time one of the port values from the expression change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port and when the respective port becomes enabled.
-
-Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its assigned port, the expression must not be reevaluated when the only dependency that changed is that port's value.
 
 The evaluation of a disabled port's value must be treated as an *unavailable* value.
 
