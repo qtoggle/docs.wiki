@@ -1169,7 +1169,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `TIMER(v, v1, v2, t)`
 
-    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is active and `v2` while timer is inactive.
+    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is active and `v2` while timer is inactive. Timer stops and resets if value `v` becomes false.
     
     This function should be evaluated as often as possible.
 
@@ -1178,12 +1178,6 @@ Functions in this category must only be implemented by devices with support for 
     Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
     
     This function should be evaluated every `t` milliseconds.
-
- * `FREEZE(v, t)`
-
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated only when timer starts. Initial value is `v` and timer is initially on.
-    
-    This function should be evaluated as often as possible while timer is active.
 
  * `HELD(v, k, t)`
 
