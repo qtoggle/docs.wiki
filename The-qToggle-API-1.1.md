@@ -734,11 +734,15 @@ Functions may require that some of their arguments be represented by an expressi
 
 ### Expression Validation
 
+Additional checks should be performed by the device to detect circular dependencies when a value expression is set. A port's value expression can however depend directly on the port itself without creating a circular dependency; in this case, the new value will in fact depend on the current value of that port. For example, the following value expression, when associated to port `gpio0`, must be evaluated when `gpio1` or `gpio2` change but not when `gpio0` changes:
+
+    IF(OR($gpio1, $gpio2), NOT($), $)
+
 The following expressions are considered invalid and must not be associated to a port:
 
  * expressions that are not syntactically correct
- * expressions containing functions having wrong number of arguments
  * expressions containing functions whose arguments do not respect the required expression kind
+ * expressions that create circular dependencies
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
 
@@ -798,6 +802,14 @@ This reason should be used when expression parsing ended but not all parentheses
         "reason": "unexpected-end"
     }
 
+#### Circular Dependency
+
+This reason should be used when a loop is detected in the dependency graph of the expressions. Field `details` has the following format:
+
+    "details": {
+        "reason": "circular-dependency"
+    }
+
 #### Unexpected Character
 
 This reason should be used when an unexpected character is encountered in the expression. Field `details` has the following format:
@@ -834,6 +846,8 @@ Expressions are evaluated upon specific triggers and the resulted value is then 
 
 A value expression that belongs to an enabled port must be evaluated each time one of the port values from the expression change, as described in [Port Value Changes](#port-value-changes). Port value expressions must also be evaluated immediately after being assigned to a port and when the respective port becomes enabled.
 
+Special care must be taken to prevent evaluation loops. In particular, if an expression depends on its assigned port, the expression must not be reevaluated when the only dependency that changed is that port's value.
+
 The evaluation of a disabled port's value must be treated as an *unavailable* value.
 
 Some functions may have additional evaluation triggers, indicated in their description.
@@ -844,7 +858,7 @@ Transform expressions, represented by the `transform_write` and `transform_read`
 
 The rules by which the result of an expression is determined depends on the expression kind. Below are the expression kinds and the way their value must be determined.
 
-After evaluation of a value expression, the resulted value must be written to its associated port, but only if the evaluated value differs from the port's current value. An *Unavailable* result must not be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be written to its associated port, but only if the evaluated value differs from the port's current value.
 
 #### Data Types
 
@@ -879,7 +893,7 @@ One exception to the above rule is the self port expression, `$`, when not used 
 
 #### Port Reference Expressions
 
-Result of a port reference must be *unavailable*, unless passed as an argument to a function.
+Result of a port reference must be *unavailable*, unless passed an argument to a function.
 
 ### Available Functions
 
@@ -1153,12 +1167,6 @@ Functions in this category must only be implemented by devices with support for 
     
     This function should be evaluated as often as possible.
 
- * `TIMER(v, v1, v2, t)`
-
-    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is active and `v2` while timer is inactive. Timer stops and resets if value `v` becomes false. Initial value is `v2`.
-    
-    This function should be evaluated as often as possible.
-
  * `SAMPLE(v, t)`
 
     Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
@@ -1167,7 +1175,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `FREEZE(v, t)`
 
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Initial value is `v` and timer is initially on.
+    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Time `t` is evaluated only when timer starts. Initial value is `v` and timer is initially on.
     
     This function should be evaluated as often as possible while timer is active.
 
