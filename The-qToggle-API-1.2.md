@@ -852,7 +852,7 @@ This reason should be used when the given expression is assigned to a port as a 
 
 ### Expression Evaluation
 
-Expressions are evaluated upon specific triggers and the resulted value is then used to decide a port's read or written value.
+Expressions are evaluated upon specific triggers and the resulted value is then used to decide a port's read or written value. When an evaluation is triggered, an expression must always be evaluated completely, including all its function calls, down to the deepest level.
 
 #### Evaluation Triggers
 
@@ -860,17 +860,15 @@ A value expression that belongs to an enabled port must be evaluated each time o
 
 Value expressions must also be evaluated immediately after being assigned to a port or when the port becomes enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
-Some functions may have additional evaluation triggers, indicated by their description. Time-dependent functions, for example, have their specific time-dependent evaluation requirements.
+Some functions come with additional evaluation triggers, indicated by their description. Time-dependent functions, for example, have their specific time-dependent evaluation requirements.
 
-Transform expressions, represented by the `transform_write` and `transform_read` attributes, should be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
+Transform expressions, represented by the `transform_write` and `transform_read` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
 
 #### Evaluation Result
 
 The rules by which the result of an expression is determined depends on the expression kind. Below are the expression kinds and the way their value must be determined.
 
-The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value. Expressions depending directly or indirectly on *unavailable* values must also be evaluated to an *unavailable* value. They must not be removed from the port, nor must they affect the value of the port in any way.
-
-After evaluation of a value expression, the resulted value must be written to its associated port, even if the evaluated value differs from the port's current value. An *unavailable* result, however, must not be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be written to its associated port, even if the evaluated value is equal to the the port's current value. An *unavailable* result, however, must not be written to the port, but instead must be ignored.
 
 #### Data Types
 
@@ -893,15 +891,15 @@ The special keyword `unavailable` represents a literal expression that is evalua
 
 The result of a function expression is determined by calling the respective function with the given set of arguments. The actual result value depends on each function, as indicated in the [Available Functions](#available-functions) section.
 
-If any argument of a function is *unavailable*, the function must be evaluated as *unavailable* as well, unless otherwise specified for that function.
+If any argument of a function is *unavailable*, the function must be evaluated as *unavailable* as well, unless otherwise specified for that function. For example, functions `AVAILABLE` and `DEFAULT` help shielding *unavailable* values from the rest of the expression.
 
 #### Port Value Expressions
 
 The result of a port value expression is the current value of that port when the expression is evaluated.
 
-On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
+The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value.
 
-One exception to the above rule is the self port expression, `$`, when not used as a transform expression: this type of expressions must always evaluate to the most recent known value of the port. When a port depends on itself, this ensures that the port is not accidentally written an older, outdated value of itself.
+On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
 
 #### Port Reference Expressions
 
@@ -1053,7 +1051,7 @@ The following functions must be supported by all implementations that accept exp
 
     Takes no arguments and returns the current Unix timestamp, in seconds. For devices with no real date/time support, the uptime in seconds should be returned.
     
-    This function should be evaluated once every second.
+    This function must trigger an evaluation once every second.
     
     This function is not defined for write transform expressions.
 
@@ -1061,7 +1059,7 @@ The following functions must be supported by all implementations that accept exp
 
     Takes no arguments and returns the current Unix timestamp, in milliseconds. For devices with no real date/time support, the uptime in milliseconds should be returned.
     
-    This function should be evaluated as often as possible.
+    This function must trigger an evaluation as often as possible.
     
     This function is not defined for write transform expressions.
 
@@ -1073,7 +1071,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding year (e.g. `1985`). If `t` is not supplied, returns the current year. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current year changes.
+    If no argument is given, this function must trigger an evaluation only when current year changes.
     
     This function is not defined for write transform expressions.
 
@@ -1081,7 +1079,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding month (`1` to `12`). If `t` is not supplied, returns the current month. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current month changes.
+    If no argument is given, this function must trigger an evaluation only when current month changes.
     
     This function is not defined for write transform expressions.
 
@@ -1089,7 +1087,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding day (`1` to `31`). If `t` is not supplied, returns the current day. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current day changes.
+    If no argument is given, this function must trigger an evaluation only when current day changes.
     
     This function is not defined for write transform expressions.
 
@@ -1097,7 +1095,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding day of week (Monday is `0`, Sunday is `6`). If `t` is not supplied, returns the current day of week. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current day changes.
+    If no argument is given, this function must trigger an evaluation only when current day changes.
     
     This function is not defined for write transform expressions.
 
@@ -1105,7 +1103,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the last day of the corresponding month (`1` to `31`). If `t` is not supplied, returns the last day of the current month. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current day changes.
+    If no argument is given, this function must trigger an evaluation only when current month changes.
     
     This function is not defined for write transform expressions.
 
@@ -1113,7 +1111,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding hour (`0` to `23`). If `t` is not supplied, returns the current hour. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current hour changes.
+    If no argument is given, this function must trigger an evaluation only when current hour changes.
     
     This function is not defined for write transform expressions.
 
@@ -1121,7 +1119,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding minute (`0` to `59`). If `t` is not supplied, returns the current minute. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current minute changes.
+    If no argument is given, this function must trigger an evaluation only when current minute changes.
     
     This function is not defined for write transform expressions.
 
@@ -1129,7 +1127,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding second (`0` to `59`). If `t` is not supplied, returns the current second. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated once every second.
+    If no argument is given, this function must trigger an evaluation once every second.
     
     This function is not defined for write transform expressions.
 
@@ -1137,7 +1135,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes no arguments and returns the current millisecond (`0` to `999`).
     
-    This function should be evaluated as often as possible.
+    This function must trigger an evaluation as often as possible.
     
     This function is not defined for write transform expressions.
 
@@ -1145,7 +1143,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding minute inside the day (`0` to `1439`). If `t` is not supplied, returns the current minute of the day. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated at least when current minute changes.
+    If no argument is given, this function must trigger an evaluation only when current minute changes.
     
     This function is not defined for write transform expressions.
 
@@ -1153,7 +1151,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes an optional argument representing a Unix timestamp, in seconds, and returns the corresponding second inside the day (`0` to `86399`). If `t` is not supplied, returns the current second of the day. The local real date/time should be considered instead of `UTC`, if available.
     
-    If no argument is given, this function should be evaluated once every second.
+    If no argument is given, this function must trigger an evaluation once every second.
     
     This function is not defined for write transform expressions.
 
@@ -1161,37 +1159,35 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes six arguments that represent the year, month, day, hour, minute and second that make up a full date with time. Returns the corresponding Unix timestamp, in seconds. The local real date/time should be considered instead of `UTC`, if available.
     
-    This function is not defined for write transform expressions.
-    
  * `BOY(n)`
 
-    Takes an optional argument and returns the beginning of the `n`-th year, as Unix timestamp, in seconds, relative to the current year (for which `n` is `0`). Negative `n` values go back in time. If `n` is not supplied, it must be considered `0` (i.e. current year). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument and returns the beginning of the `n`-th year relative to the current year (for which `n` is `0`), as Unix timestamp, in seconds. Negative `n` values go back in time. If `n` is not supplied, it must be considered `0` (i.e. current year). The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated at least when current year changes.
+    This function must trigger an evaluation only when current year changes.
     
     This function is not defined for write transform expressions.
 
  * `BOM(n)`
 
-    Takes an optional argument and returns the beginning of the `n`-th month, as Unix timestamp, in seconds, relative to the current month (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current month). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument and returns the beginning of the `n`-th month relative to the current month (for which `n` is `0`), as Unix timestamp, in seconds. Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current month). The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated at least when current month changes.
+    This function must trigger an evaluation only when current month changes.
     
     This function is not defined for write transform expressions.
 
  * `BOW(n, s)`
 
-    Takes two optional arguments `n` and `s` and returns the beginning of the `n`-th week, as Unix timestamp, in seconds, relative to the current week (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0` (default if not supplied). If `n` is not supplied, it must be considered `0` (i.e. current week). The local real date/time should be considered instead of `UTC`, if available.
+    Takes two optional arguments `n` and `s` and returns the beginning of the `n`-th week relative to the current week (for which `n` is `0`), as Unix timestamp, in seconds. Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0` (default if not supplied). If `n` is not supplied, it must be considered `0` (i.e. current week). The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated at least when current day changes.
+    This function must trigger an evaluation only when current week changes.
     
     This function is not defined for write transform expressions.
 
  * `BOD(n)`
 
-    Takes an optional argument `n` and returns the beginning of the `n`-th day, as Unix timestamp, in seconds, relative to the current day (for which `n` is `0`). Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current day). The local real date/time should be considered instead of `UTC`, if available.
+    Takes an optional argument `n` and returns the beginning of the `n`-th day relative to the current day (for which `n` is `0`), as Unix timestamp, in seconds. Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. If `n` is not supplied, it must be considered `0` (i.e. current day). The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated at least when current day changes.
+    This function must trigger an evaluation only when current day changes.
     
     This function is not defined for write transform expressions.
 
@@ -1199,7 +1195,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes six arguments representing the hour, minute and second that make up a start moment and the hour, minute and second that make up a stop moment, respectively, inside a full day. Returns `true` if current time is between the start moment and stop moment (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated once every second.
+    This function must trigger an evaluation once every second.
     
     This function is not defined for write transform expressions.
 
@@ -1207,7 +1203,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes four arguments representing the month and day that make up a start date and the month and day that make up a stop date, respectively, inside a year. Returns `true` if current time is between the start date and stop date (inclusively), and `false` otherwise. The local real date/time should be considered instead of `UTC`, if available.
     
-    This function should be evaluated at least when current day changes.
+    This function must trigger an evaluation only when current day changes.
     
     This function is not defined for write transform expressions.
 
@@ -1215,85 +1211,89 @@ Functions in this category must only be implemented by devices with support for 
 
  * `DELAY(v, t)`
 
-    Returns the value of `v` delayed by `t` milliseconds. The history buffer size is left to the implementation. The initial value of the function is `v`.
+    Returns the value of `v` delayed by `t` milliseconds.
     
-    This function should be evaluated as often as possible.
+    Stores each changed value `v` into a fifo buffer whose max size is determined by the implementation, along with the time at which `v` was added to the buffer. Returns the most recent value that was added to the buffer more than `t` milliseconds ago. The initial value of the function is `v`.
+    
+    This function must trigger an evaluation right after `t` milliseconds have elapsed from each change of value `v`.
     
     This function is not defined for write transform expressions.
 
  * `TIMER(v, v1, v2, t)`
 
-    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is active and `v2` while timer is inactive. Timer stops and resets if value `v` becomes false. Initial value is `v2`.
+    Starts a timer when value `v` becomes non-zero (i.e. true). The timer expires after `t` milliseconds. Returned value is `v1` while timer is on and `v2` while timer is off. Timer stops and resets if value `v` becomes false. Initial value is `v2`.
     
-    This function should be evaluated as often as possible.
+    This function must trigger an evaluation when timer expires.
     
     This function is not defined for write transform expressions.
 
  * `SAMPLE(v, t)`
 
-    Evaluates value `v` each `t` milliseconds and returns the last evaluated value. Sampling timer starts when expression state is reset.
+    Evaluates value `v` each `t` milliseconds and returns the last evaluated value.
     
-    This function should be evaluated every `t` milliseconds.
+    This function must trigger an evaluation each `t` milliseconds.
     
     This function is not defined for write transform expressions.
 
  * `FREEZE(v, t)`
 
-    Ignores changes to `v` for `t` milliseconds. Returns the last value of `v` that wasn't ignored. Ignoring timer starts whenever `v` changes and timer is off. Initial value is `v` and timer is initially on.
+    Ignores changes to `v` for `t` milliseconds.
     
-    This function should be evaluated as often as possible while timer is active.
+    An ignoring timer starts whenever `v` changes and timer is off. Timer expires after `t` milliseconds. Always returns the value of `v` saved from when timer was last started. Initial value is `v` and timer is initially on.
+    
+    This function must trigger an evaluation when timer expires.
     
     This function is not defined for write transform expressions.
 
  * `HELD(v, k, t)`
 
-    Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. The result then becomes `false` with the first change of value `v`.
+    Returns `true` if `v` is held to the value `k` for at least `t` milliseconds. A timer is reset and started whenever `v` changes and expires after `t` milliseconds. The result is `false` while timer is active and `true` while timer is inactive.
     
-    This function should be evaluated as often as possible while `v` is equal to `k` for less than `t` milliseconds.
+    This function must trigger an evaluation when timer expires.
     
     This function is not defined for write transform expressions.
 
  * `DERIV(v, t)`
  
-    Computes the *discrete derivative* of `v`. It returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation.
+    Computes the *discrete derivative* of `v`. Returns the *difference quotient* from the last known `v` value by dividing the difference between current and last `v` value by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation.
     
     Initial result (when the last `v` value is not known) is `0`.
     
-    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
+    The function must trigger an evaluation each `t` milliseconds.
     
     This function is not defined for write transform expressions.
 
  * `INTEG(v, a, t)`
 
-    Computes the *discrete integral* of `v`, using `a` as previous accumulator value. It multiplies the arithmetic mean of current `v` and last `v` by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation, adds it to `a` and returns the result.
+    Computes the *discrete integral* of `v`, using `a` as previous accumulator value. Multiplies the arithmetic mean of current `v` and last `v` by the amount of time (in seconds, represented as floating point, with reasonably high precision) that has passed since the last `v` value evaluation, adds it to `a` and returns the result.
     
     Initial result (when the last `v` value is not known) is `a`.
     
-    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
+    The function must trigger an evaluation each `t` milliseconds.
     
     This function is not defined for write transform expressions.
 
  * `FMAVG(v, n, t)`
  
-    Applies a *moving average* filter on the last `n` values of `v`. It returns the arithmetic mean of the most recent `n` values of `v`.
+    Applies a *moving average* filter on the last `n` values of `v`. Returns the arithmetic mean of the most recent `n` values of `v` sampled each `t` milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation.
+    Minimum value for `n` is `1`, while maximum is left to the implementation.
     
     If less than `n` values have been gathered so far, filtering is applied on all values.
 
-    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
+    The function must trigger an evaluation each `t` milliseconds.
     
     This function is not defined for write transform expressions.
     
  * `FMEDIAN(v, n, t)`
  
-    Applies a *median* filter on the last `n` values of `v`. It returns the median value of the most recent `n` values of `v`.
+    Applies a *median* filter on the last `n` values of `v`. It returns the median value of the most recent `n` values of `v` sampled each `t` milliseconds.
     
-    Minimum `n` value is `1`, while maximum is left to the implementation.
+    Minimum value for `n` is `1`, while maximum is left to the implementation.
     
     If less than `n` values have been gathered so far, filtering is applied on all values.
 
-    The function must be evaluated as often as indicated by the sampling interval `t`, in milliseconds.
+    The function must trigger an evaluation each `t` milliseconds.
     
     This function is not defined for write transform expressions.
     
@@ -1340,7 +1340,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `ONOFFAUTO(v, a)`
  
-    Helps building on/off/auto selection buttons, returning:
+    Helps building on/off/auto selection mechanisms, returning:
      * `true` if `v` is strictly greater than `0`
      * `false` if `v` is strictly less than `0`
      * `a` if `v` is equal to `0`
@@ -1353,11 +1353,11 @@ Functions in this category must only be implemented by devices with support for 
 
     If the last delay is missing, it is considered `0`.
 
-    In a way, `SEQUENCE` is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
+    This function is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
     
     This function must only be implemented by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
     
-    This function should be evaluated as often as possible.
+    The function must trigger an evaluation after each delay.
     
     This function is not defined for write transform expressions.
 
@@ -1383,7 +1383,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Argument `p` must be a port reference.
     
-    This function should be evaluated once every second.
+    This function must trigger an evaluation once every second.
     
     This function is not defined for write transform expressions.
 
