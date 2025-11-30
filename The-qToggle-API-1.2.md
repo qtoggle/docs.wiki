@@ -856,7 +856,7 @@ Expressions are evaluated upon specific triggers and the resulted value is then 
 
 #### Evaluation Triggers
 
-A value expression that belongs to an enabled port must be evaluated each time one of the port values referred by the expression changes, as described in [Port Value Changes](#port-value-changes). If the expression refers the assigned port through a *self port value* (i.e. `$`), changes in the assigned port must not trigger an evaluation (to avoid evaluation loops). If, however, the assigned port is refered to by a regular port value syntax (e.g. `$this_port`), value changes to assigned port must trigger an expression evaluation.
+A value expression that belongs to an enabled port must be evaluated each time one of the port values the expression depends on changes, as described in [Port Value Changes](#port-value-changes). If the expression depends on its assigned port through a *self port value* (i.e. `$`), changes in the assigned port's value must not trigger an evaluation (to avoid evaluation loops). If, however, the assigned port is depended on by a regular port value syntax (e.g. `$this_port`), value changes to assigned port must trigger an expression evaluation.
 
 Value expressions must also be evaluated immediately after being assigned to a port or when the port becomes enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
@@ -1179,7 +1179,7 @@ Functions in this category must only be implemented by devices with support for 
 
     Takes two optional arguments `n` and `s` and returns the beginning of the `n`-th week relative to the current week (for which `n` is `0`), as Unix timestamp, in seconds. Negative `n` values go back in time. Implementations must allow going beyond current year, both in the past and future. `s` indicates the start day of week, where Monday is `0` (default if not supplied). If `n` is not supplied, it must be considered `0` (i.e. current week). The local real date/time should be considered instead of `UTC`, if available.
     
-    This function must trigger an evaluation only when current week changes.
+    This function must trigger an evaluation only when current day changes.
     
     This function is not defined for write transform expressions.
 
@@ -1305,7 +1305,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `DEFAULT(v, d)`
  
-    Returns `v` if `v` is available and `d` otherwise. Equivalent to `IF(AVAILABLE(v), v, d)`.
+    Returns `v` if `v` is available and `d` otherwise. Technically equivalent to `IF(AVAILABLE(v), v, d)`.
 
  * `RISING(v)`
  
