@@ -1,4 +1,3 @@
-  - [Abstract](#abstract)
   - [Versions](#versions)
   - [Definitions & Terminology](#definitions--terminology)
     - [Devices](#devices)
@@ -26,13 +25,13 @@
     - [Expression Validation](#expression-validation)
     - [Expression Evaluation](#expression-evaluation)
       - [Evaluation Triggers](#evaluation-triggers)
-      - [Evaluation Result](#evaluation-result)
       - [Data Types](#data-types)
+      - [Evaluation Result](#evaluation-result)
       - [Literal Value Expressions](#literal-value-expressions)
       - [Function Expressions](#function-expressions)
       - [Port Value Expressions](#port-value-expressions)
       - [Port Reference Expressions](#port-reference-expressions)
-    - [Available Functions](#available-functions)
+    - [Predefined Functions](#predefined-functions)
     - [Examples](#examples)
   - [Messages](#messages)
     - [The JSON Format](#the-json-format)
@@ -173,13 +172,19 @@ Each port in a qToggle device has one of the following types:
 
 #### Port Writing Process
 
-The process of writing a value to a port is rarely instantaneous; operations required to complete a port write are usually not atomic and may take a non-negligible amount of time. Asynchronous device implementations should yield during these write operations, allowing other concurrent processes to carry on.
+The operation of writing a value to a port is rarely instantaneous; operations required to complete a port write are usually not atomic and may take a non-negligible amount of time. Asynchronous device implementations should yield during these write operations, allowing other concurrent processes to carry on.
 
 Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes and write calls should be blocking. A pending value must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. This value will simply be referred to as the port's *pending value* and is represented by the `pending_value` port attribute.
 
+Devices must keep track of the last (successfully, confirmed) written value for each port. This *last written value*, which may or may not be persisted, helps preventing write duplicates and allows determining when read value differs from written value.
+
 #### Port Reading Process
 
-All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's current value is always the most recent successfully read value. If a port's value could not be read at all since the port has been enabled, its current value will be *unavailable*.
+All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's current value is always the most recent successfully read value.
+
+If a port's value could not be read at all since the moment the port has been enabled, its current value will be *unavailable*.
+
+Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads and read calls should be blocking.
 
 #### Port Value Changes
 
@@ -864,15 +869,15 @@ Some functions come with additional evaluation triggers, indicated by their desc
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
 
-#### Evaluation Result
-
-The rules by which the result of an expression is determined depends on the expression kind. Below are the expression kinds and the way their value must be determined.
-
-After evaluation of a value expression, the resulted value must be written to its associated port, even if the evaluated value is equal to the the port's current value. An *unavailable* result, however, must not be written to the port, but instead must be ignored.
-
 #### Data Types
 
 When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
+
+#### Evaluation Result
+
+The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the way the result of the evaluation must be determined.
+
+After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the last value written to the port. An *unavailable* result, however, must not be written to the port, but instead must be ignored.
 
 #### Literal Value Expressions
 
@@ -889,7 +894,7 @@ The special keyword `unavailable` represents a literal expression that is evalua
 
 #### Function Expressions
 
-The result of a function expression is determined by calling the respective function with the given set of arguments. The actual result value depends on each function, as indicated in the [Available Functions](#available-functions) section.
+The result of a function expression is determined by calling the respective function with the given set of arguments. The actual result value depends on each function, as indicated in the [Predefined Functions](#predefined-functions) section.
 
 If any argument of a function is *unavailable*, the function must be evaluated as *unavailable* as well, unless otherwise specified for that function. For example, functions `AVAILABLE` and `DEFAULT` help shielding *unavailable* values from the rest of the expression.
 
@@ -905,7 +910,7 @@ On asynchronous implementations where the evaluation of an expression is not an 
 
 Result of a port reference must be *unavailable*, unless passed as an argument to a function.
 
-### Available Functions
+### Predefined Functions
 
 Most of the functions are mandatory for all implementations. There are a few functions, however, that must only be implemented by devices that satisfy certain conditions. Additional, implementation-specific functions may be supported by a device.
 
