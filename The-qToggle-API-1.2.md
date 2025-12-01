@@ -749,7 +749,7 @@ Expressions are *case-sensitive*. Any number of white space characters can be pr
 
 A function may have zero, one or more comma-separated arguments; regardless of the number of arguments, the function name must be followed by a pair of parentheses. Some functions may accept a variable number of arguments.
 
-Functions may require that some of their arguments be represented by an expression of a particular kind, as indicated in their description. By default, functions accept any kind of arguments, except for port references, unless otherwise indicated.
+Functions may require that some of their arguments to be represented by an expression of a particular kind, as indicated in their description. By default, functions accept any kind of arguments, except for port references, unless otherwise indicated.
 
 ### Expression Validation
 
@@ -847,7 +847,7 @@ This reason should be used when the given expression length exceeds maximum supp
 
 #### Non-self Dependency
 
-This reason should be used when the given expression is assigned to a port as a transform expression and it contains other port dependencies than an *self port value*. Field `details` has the following format:
+This reason should be used when the given expression is assigned to a port as a transform expression and it contains other port dependencies than a *self port value*. Field `details` has the following format:
 
     "details": {
         "reason": "non-self-dependency",
@@ -861,7 +861,12 @@ Expressions are evaluated upon specific triggers and the resulted value is then 
 
 #### Evaluation Triggers
 
-A value expression that belongs to an enabled port must be evaluated each time one of the port values the expression depends on changes, as described in [Port Value Changes](#port-value-changes). If the expression depends on its assigned port through a *self port value* (i.e. `$`), changes in the assigned port's value must not trigger an evaluation (to avoid evaluation loops). If, however, the assigned port is depended on by a regular port value syntax (e.g. `$this_port`), value changes to assigned port must trigger an expression evaluation.
+A value expression that belongs to an enabled port must be evaluated each time one of the port values the expression depends on changes, as described in [Port Value Changes](#port-value-changes). Port dependencies of an expression are obtained as follows:
+ - for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
+ - for a *port value* (and *self port value*), the associated port
+ - any other kind of expression has no port dependency
+
+The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by traversing its arguments and reporting no dependencies instead.
 
 Value expressions must also be evaluated immediately after being assigned to a port or when the port becomes enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
@@ -1313,6 +1318,12 @@ Functions in this category must only be implemented by devices with support for 
  * `DEFAULT(v, d)`
  
     Returns `v` if `v` is available and `d` otherwise. Technically equivalent to `IF(AVAILABLE(v), v, d)`.
+
+ * `IGNCHG(v)`
+ 
+    Simply returns value `v`, but ignores any value changes of `v` when it comes to triggering an expression evaluation.
+    
+    This function practically disregards all expression dependencies resulting from parsing the argument expression `v`. It is particularly useful when assigning a port an expression that depends on itself but a change in that port's value should not trigger an expression evaluation.
 
  * `RISING(v)`
  
