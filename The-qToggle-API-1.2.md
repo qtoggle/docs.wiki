@@ -865,7 +865,9 @@ A value expression that belongs to an enabled port must be evaluated each time o
 
 Value expressions must also be evaluated immediately after being assigned to a port or when the port becomes enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
-Some functions come with additional evaluation triggers, indicated by their description. Time-dependent functions, for example, have their specific time-dependent evaluation requirements.
+Some functions come with additional evaluation triggers, indicated by their description. Time-dependent functions, for example, have their specific time-dependent evaluation requirements. These triggers must be considered *in addition* to the standard triggers (such as port value changes).
+
+When deciding the evaluation triggers of a function expression, the device must recursively traverse all function arguments and gather all found trigger conditions.
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
 
