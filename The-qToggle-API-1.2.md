@@ -172,19 +172,19 @@ Each port in a qToggle device has one of the following types:
 
 #### Port Reading Process
 
-All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value. Devices must also keep track of the time when the last read took place.
+All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value. Devices must also keep track of the time when the last (successful) read took place.
 
 If a port's value could not be read at all since the moment the port has been enabled, its *last read value* is *unavailable*.
 
-Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads and read calls should be blocking.
+Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
 
 #### Port Writing Process
 
-The operation of writing a value to a port is rarely instantaneous; operations required to complete a port write are usually not atomic and may take a non-negligible amount of time. Asynchronous device implementations should yield during these write operations, allowing other concurrent processes to carry on.
+The operation of writing a value to a port is rarely instantaneous; operations required to complete a port write are usually not atomic and may take a non-negligible amount of time. It is recommended that devices implement a writing queue, decoupling the writing process from the main (reading, evaluating) process.
 
-Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes and write calls should be blocking. A pending value must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. This value will simply be referred to as the port's *pending value* and is represented by the `pending_value` port attribute.
+Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes. A *pending value* must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. For devices that implement a writing queue, the most recent value from queue should be treated as *pending value*. This value will simply be referred to as the port's *pending value* and is associated to the `pending_value` port attribute.
 
-Devices must keep track of the last (successfully, confirmed) written value for each port, along with the time when it happened. This *last written value*, which may or may not be persisted, helps preventing write duplicates and allows determining when read value differs from written value.
+Devices must keep track of the last (successfully, confirmed) written value for each port, along with the time when it happened.
 
 #### Port Value Changes
 
@@ -198,6 +198,12 @@ The change can have one of the following causes:
  * value expression evaluation, for ports configured with [Expressions](#expressions)
 
 The device should be prepared to handle port values that are *unavailable* (cases when no value is known for a certain port).
+
+The device must keep track of the *last value*, for each of its enabled ports. This value is defined as follows:
+ * if there's a *pending value*, it's considered the last value
+ * if both *last written value* and *last read value* are available for the port, the newer among them is considered the last value
+ * otherwise, if only one of *last written value* and *last read value* is available, it is considered the last value
+ * all above cases failing, the port's last value is considered *unavailable*
 
 #### Virtual Ports
 
@@ -862,9 +868,9 @@ Expressions are evaluated upon specific triggers and the resulted value is then 
 #### Evaluation Triggers
 
 A value expression that belongs to an enabled port must be evaluated each time one of the port values the expression depends on changes, as described in [Port Value Changes](#port-value-changes). Port dependencies of an expression are obtained as follows:
- - for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
- - for a *port value* (and *self port value*), the associated port
- - any other kind of expression has no port dependency
+ * for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
+ * for a *port value* (and *self port value*), the associated port
+ * any other kind of expression has no port dependency
 
 The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by traversing its arguments and reporting no dependencies instead.
 
@@ -882,9 +888,9 @@ When it comes to data types, conventions are similar to those of the C language:
 
 #### Evaluation Result
 
-The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the way the result of the evaluation must be determined.
+The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the last value written to the port. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the *last port value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
 
 #### Literal Value Expressions
 
@@ -907,11 +913,7 @@ If any argument of a function is *unavailable*, the function must be evaluated a
 
 #### Port Value Expressions
 
-The result of a port value expression is the most recent value known for that port when the expression is evaluated, as follows:
- - if there's a pending *pending value*, it is considered the most recent value
- - if both *last written value* and *last read value* are available for the port, the newer among them is considered the most recent value
- - otherwise, if only one of *last written value* and *last read value* is available, it is considered the most recent value
- - all above cases failing, the most recent port value is *unavailable*
+The result of a port value expression is the *last value* known for that port when the expression is evaluated.
 
 The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value.
 
@@ -997,11 +999,21 @@ The following functions must be supported by all implementations that accept exp
 
     Performs the bitwise *shift right* operation on `v` with `k` bits.
 
-#### Comparison
+#### Branching
 
  * `IF(c, t, f)`
 
     If `c` is `true`, returns `t`; otherwise returns `f`.
+
+ * `LUT(x, x1, y1, x2, y2, ...)`
+
+    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the *closest* value among `x1`, `x2`, ... and returns the corresponding `yi` value. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
+
+ * `LUTLI(x, x1, y1, x2, y2, ...)`
+
+    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the two pairs whose `xi` values are the closest to `x` and are lower than or equal to and, respectively, higher than or equal to `x`. Returns the `y` value obtained by *linear interpolation* of `x` between the two pairs. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
+    
+#### Comparison
 
  * `EQ(v1, v2)`
 
@@ -1383,14 +1395,6 @@ Functions in this category must only be implemented by devices with support for 
     
     This function is not defined for write transform expressions.
 
- * `LUT(x, x1, y1, x2, y2, ...)`
-
-    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the *closest* value among `x1`, `x2`, ... and returns the corresponding `yi` value. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
-
- * `LUTLI(x, x1, y1, x2, y2, ...)`
-
-    Performs a lookup inside a lookup table made of pairs of `(xi, yi)` values. Searches for the two pairs whose `xi` values are the closest to `x` and are lower than or equal to and, respectively, higher than or equal to `x`. Returns the `y` value obtained by *linear interpolation* of `x` between the two pairs. Pairs in the lookup table may not be sorted. At least two pairs of values must be present (i.e. the function must recevie at least 5 arguments).
-    
  * `HISTORY(p, t, d)`
 
     Returns the historical value of port `p` at Unix timestamp `t`, in seconds. Given that it's often unlikely for a sampled value to be found at exact given timestamp, the closest value to `t` must be returned, according to the argument `d`. Considering the difference `diff(s)` between sampling time of sample `s` and `t`:
@@ -2604,7 +2608,7 @@ Each record in the list represents a port. Each field in the record, with the ex
 
 The special field `value` represents the *last read value* of the port. For disabled ports, or if the value is *unavailable*, the field `value` should be `null`.
 
-The special field `pending_value` represents the most recent pending value of the port, as described in [Port Writing Process](#port-writing-process). For disabled ports, or if there is no pending value, the field `pending_value` should be `null`.
+The special field `pending_value` represents the most recent *pending value* of the port, as described in [Port Writing Process](#port-writing-process). For disabled ports, or if there is no *pending value*, the field `pending_value` should be `null`.
 
 The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
 
