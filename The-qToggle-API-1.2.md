@@ -249,7 +249,7 @@ An attribute has the following fields:
 
      * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`) and represents the choice value.
      * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
-
+ * `pattern` is an optional `string` field specific to attributes of type `string` and, if present, restricts valid values to those that match the respective regular expression pattern.
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the consumer should expect the device to disconnect and reconnect shortly after updating this attribute.
 
 ### Reserved Identifiers
