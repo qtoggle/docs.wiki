@@ -1763,7 +1763,7 @@ A `value-change` event is triggered when the value of a port changes. Determinin
     {
         "id": string,
         "value": boolean|number,
-        "old": boolean|number
+        "old_value": boolean|number
     }
 
  * `id` represents the identifier of the port whose value has changed
