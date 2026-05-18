@@ -355,7 +355,9 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 #### `uptime`
 
-This attribute represents the number of seconds elapsed since the device has been turned on. The device should not trigger a [`device-update`](#device-update) event whenever this attribute changes, to avoid generating such an event each second.
+This attribute represents the number of seconds elapsed since the device has been turned on.
+
+How often and when to trigger a [`device-update`](#device-update) event as a consequence of the value change of this attribute is decided by the implementation.
 
 This `number` attribute is not modifiable.
 
@@ -491,7 +493,7 @@ This `number` attribute is not modifiable.
 
 This attribute could be exposed by devices to indicate their total, average CPU usage.
 
-The device should avoid triggering a [`device-update`](#device-update) event whenever this attribute changes, to prevent generating a large number of events. Instead, the consumer should use polling to sample it as often as required.
+How often and when to trigger a [`device-update`](#device-update) event as a consequence of the value change of this attribute is decided by the implementation.
 
 The usage is expressed as percent, from `0` to `100`.
 
