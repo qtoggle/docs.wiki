@@ -101,6 +101,7 @@
     - [Port Management](#port-management)
       - [`GET /ports`](#get-ports)
       - [`PUT /ports`](#put-ports)
+      - [`PATCH /ports`](#patch-ports)
       - [`POST /ports`](#post-ports)
       - [`PATCH /ports/{id}`](#patch-portsid)
       - [`DELETE /ports/{id}`](#delete-portsid)
@@ -2715,47 +2716,37 @@ Device's response:
         }
     ]
 
-#### `PATCH /ports/{id}`
+#### `PUT /ports`
 
-Updates one or more attributes of a given port. Only the specified attributes will be updated.
+Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary. Device must prevent resetting/rebooting/reconnecting as a consequence to updating port attributes, regardless of any attribute with `reconnect` field set.
 
-When deciding the order of applying the attributes, the device must take into account that (the presence of) some attributes may depend on the values of other attributes.
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
 
 This API function requires `admin` access level.
 
-**Path** has the following arguments:
+**Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
 
- * `id` specifies the identifier of the desired port
+The device must begin with removal of all virtual ports. The device must restore all attributes of all ports to the initial state, to the possible extent. Then, for each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
 
-**Request** has the following body:
+ * ignore the element if it does not contain the `id` field
+ * if it contains the `virtual` field set to `true`, create the port using supplied fields (if device supports virtual ports)
+ * update modifiable attributes of the corresponding port using the rest of supplied fields
 
-    {
-        "<attr>": any,
-        ...
-    }
+Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
-For more details on attributes, see [Standard Port Attributes](#standard-port-attributes).
+The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
+
+Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
 **Response** has no body.
 
-**Particular status codes**:
-
- * `400 Bad Request` - `error` field values:
-    * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
-    * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
-    * `"invalid-field"` - the value supplied for one of the attributes is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
- * `404 Not Found` - `error` field values:
-    * `"no-such-port"` - a port with the given `id` does not exist
- * `502 Bad Gateway` - `error` field values:
-    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
- * `504 Gateway Timeout` - `error` field values:
-    * `"port-timeout"` - communication with the port timed out
+**Particular status codes**: the possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
 
 **Example**:
 
 Consumer's request:
 
-    PATCH /ports/gpio0 HTTP/1.1
+    PUT /ports HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
@@ -2763,10 +2754,100 @@ Consumer's request:
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
-    {
-        "display_name": "Lamp LED A",
-        "pull_up": true
-    }
+    [
+        {
+            "id": "gpio0",
+            "display_name": "GPIO 0",
+            "enabled": true,
+            "pull_up": true,
+            "debounce": false
+        },
+        {
+            "id": "adc0",
+            "display_name": "Analog-Digital Converter Input 0",
+            "enabled": true,
+            "sampling_interval": 1000
+        },
+        {
+            "id": "vport0",
+            "display_name": "Virtual Port 0",
+            "enabled": true,
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "integer": true
+        }
+    ]
+
+Device's response:
+
+    HTTP/1.1 204 No Content
+    Connection: close
+
+#### `PATCH /ports`
+
+Updates multiple ports at once. Device must prevent resetting/rebooting/reconnecting as a consequence to updating port attributes, regardless of any attribute with `reconnect` field set.
+
+This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
+
+This API function requires `admin` access level.
+
+**Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
+
+For each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
+
+ * ignore the element if it does not contain the `id` field
+ * if it contains the `virtual` field set to `true`, update the port using supplied fields (if device supports virtual ports)
+ * update modifiable attributes of the corresponding port using the rest of supplied fields
+
+Any field in these dictionaries that is not an attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+
+The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
+
+Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
+
+**Response** has no body.
+
+**Particular status codes**: the possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
+
+**Example**:
+
+Consumer's request:
+
+    PATCH /ports HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    [
+        {
+            "id": "gpio0",
+            "display_name": "GPIO 0",
+            "enabled": true,
+            "pull_up": true,
+            "debounce": false
+        },
+        {
+            "id": "adc0",
+            "display_name": "Analog-Digital Converter Input 0",
+            "enabled": true,
+            "sampling_interval": 1000
+        },
+        {
+            "id": "vport0",
+            "display_name": "Virtual Port 0",
+            "enabled": true,
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "integer": true
+        }
+    ]
 
 Device's response:
 
@@ -2857,37 +2938,47 @@ Device's response:
         "definitions": {}
     }
 
-#### `PUT /ports`
+#### `PATCH /ports/{id}`
 
-Replaces the entire ports configuration, removing, creating and updating ports along with their attributes, as necessary. Device must prevent resetting/rebooting/reconnecting as a consequence to updating port attributes, regardless of any attribute with `reconnect` field set.
+Updates one or more attributes of a given port. Only the specified attributes will be updated.
 
-This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"backup"` value in the `flags` device attribute.
+When deciding the order of applying the attributes, the device must take into account that (the presence of) some attributes may depend on the values of other attributes.
 
 This API function requires `admin` access level.
 
-**Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
+**Path** has the following arguments:
 
-The device must begin with removal of all virtual ports. The device must restore all attributes of all ports to the initial state, to the possible extent. Then, for each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
+ * `id` specifies the identifier of the desired port
 
- * ignore the element if it does not contain the `id` field
- * if it contains the `virtual` field set to `true`, create the port using the rest of supplied fields (if device supports virtual ports)
- * update modifiable attributes of the corresponding port using the rest of supplied fields
+**Request** has the following body:
 
-Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+    {
+        "<attr>": any,
+        ...
+    }
 
-The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
-
-Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
+For more details on attributes, see [Standard Port Attributes](#standard-port-attributes).
 
 **Response** has no body.
 
-**Particular status codes**: the possible status codes in case of an error are, with few exceptions, the status codes of [`POST /ports`](#post-ports) combined with those of [`PATCH /ports/{id}`](#patch-portsid). In case of error, the additional `id` field must be included to help identifying which element in supplied list generated the error.
+**Particular status codes**:
+
+ * `400 Bad Request` - `error` field values:
+    * `"attribute-not-modifiable"` - this attribute cannot be modified; additional `attribute` field indicates the name of the attribute
+    * `"no-such-attribute"` - the attribute does not exist; additional `attribute` field indicates the name of the attribute
+    * `"invalid-field"` - the value supplied for one of the attributes is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
+ * `404 Not Found` - `error` field values:
+    * `"no-such-port"` - a port with the given `id` does not exist
+ * `502 Bad Gateway` - `error` field values:
+    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
+ * `504 Gateway Timeout` - `error` field values:
+    * `"port-timeout"` - communication with the port timed out
 
 **Example**:
 
 Consumer's request:
 
-    PUT /ports HTTP/1.1
+    PATCH /ports/gpio0 HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
@@ -2895,31 +2986,10 @@ Consumer's request:
     Content-Type: application/json; charset=utf-8
     Content-Length: n
 
-    [
-        {
-            "id": "gpio0",
-            "display_name": "GPIO 0",
-            "enabled": true,
-            "pull_up": true,
-            "debounce": false
-        },
-        {
-            "id": "adc0",
-            "display_name": "Analog-Digital Converter Input 0",
-            "enabled": true,
-            "sampling_interval": 1000
-        },
-        {
-            "id": "vport0",
-            "display_name": "Virtual Port 0",
-            "enabled": true,
-            "type": "number",
-            "min": 0,
-            "max": 100,
-            "step": 1,
-            "integer": true
-        }
-    ]
+    {
+        "display_name": "Lamp LED A",
+        "pull_up": true
+    }
 
 Device's response:
 
