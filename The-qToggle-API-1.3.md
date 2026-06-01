@@ -2795,13 +2795,15 @@ This API function requires `admin` access level.
 
 **Request** has the same body format as the one returned by [`GET /ports`](#get-ports).
 
-For each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
+The device must begin with removal of all virtual ports, preserving any persisted port data. Then, for each element in the list of ports, which is a dictionary with port attributes, the device must do the following:
 
  * ignore the element if it does not contain the `id` field
- * if it contains the `virtual` field set to `true`, update the port using supplied fields (if device supports virtual ports)
+ * if it contains the `virtual` field set to `true`, create the port using supplied fields (if device supports virtual ports)
  * update modifiable attributes of the corresponding port using the rest of supplied fields
 
-Any field in these dictionaries that is not an attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
+Unlike [`PUT /ports`](#put-ports), port attributes of non-virtual ports are not reset to their initial state before applying the supplied fields; only the explicitly supplied attributes are updated. Persisted data of removed virtual ports is also preserved, so that recreated ports (those present in the supplied list) can restore their previous state.
+
+Any field in these dictionaries that is not an attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
 The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
 
