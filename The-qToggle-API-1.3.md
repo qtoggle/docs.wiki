@@ -191,7 +191,7 @@ Devices must keep track of the last (successfully, confirmed) written value for 
 
 #### Port Value Changes
 
-The device should always keep the *last read value* for each port. The *last read value* of a port is determined by continuous reads, as described in [Port Reading Process](#port-reading-process). Whenever the newly read value of an enabled port changes compared to the *last read value*, the *last read value* should be updated accordingly and any mechanisms that depend on the change of that port should be triggered.
+The device should always keep the *last read value* for each port. The *last read value* of a port is determined by continuous reads, as described in [Port Reading Process](#port-reading-process). Whenever the newly read value of an enabled port changes compared to the *last read value*, the *last read value* should be updated accordingly.
 
 The change can have one of the following causes:
 
@@ -208,9 +208,29 @@ The device must keep track of the *last value*, for each of its enabled ports. T
  * otherwise, if only one of *last written value* and *last read value* is available, it is considered the last value
  * all above cases failing, the port's last value is considered *unavailable*
 
+#### Change Detection and Triggering
+
+Change detection behaves differently depending on the mechanism being triggered:
+
+**For value-change events** (webhooks, notifications, history logging): Changes are detected by comparing the newly read value against the *last read value*. When a difference is detected, value-change events are triggered. This ensures that events are triggered only by actual physical/hardware changes or confirmed write operations, not by pending writes.
+
+**For expression evaluation**: Port value expressions (using the `$port_id` syntax) reference the port's *last value*, which includes pending and written values as defined above. Expression results are written to their associated ports only if they differ from the port's *last value*. This prevents unnecessary write operations when a port already has a pending write or when the expression result matches the most recent known state.
+
+#### Persisting Port State Across Restarts
+
+For ports with the `persisted` attribute set to `true`, devices should preserve port state across power losses or system resets. The following port state information should be persisted:
+
+ * *last read value* and its timestamp
+ * *last written value* and its timestamp
+ * *pending value* (or the entire pending write queue, if a queue is implemented)
+
+Upon device restart, the persisted state should be restored before the port is enabled. If a *pending value* was persisted, the device should attempt to complete the pending write operation after restart. If the write operation cannot be completed or fails, the *pending value* should be cleared.
+
 #### Virtual Ports
 
-Virtual ports are an optional functionality. A virtual port is a port with no hardware representation, used for its ability to store a value and to be part of an expression. All mechanisms should treat virtual ports just as any other regular port; reading from and writing to them, however, should be immediate and should have no additional side effect.
+Virtual ports are an optional functionality. A virtual port is a port with no hardware representation, used for its ability to store a value and to be part of an expression. All mechanisms should treat virtual ports just as any other regular port.
+
+Virtual ports should participate in the continuous reading loop like regular ports, but the read operation is immediate, simply retrieving the stored value with no hardware access or additional side effects. Writes are also immediate, directly updating the stored value.
 
 Virtual ports can be added or removed. A device supporting virtual ports must expose the attribute `virtual_ports` having an integer value equal to the maximum number of supported virtual ports. All virtual ports must expose the attribute `virtual` with value `true`. Virtual ports may expose additional attributes, just like any other regular port.
 
@@ -918,7 +938,7 @@ When it comes to data types, conventions are similar to those of the C language:
 
 The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the *last port value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the port's *last value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
 
 #### Literal Value Expressions
 
