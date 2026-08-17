@@ -1564,10 +1564,6 @@ The following status codes are common for all API functions:
 
     This status is returned after a successful creational API call. The response body represents the created entity.
 
- * `202 Accepted`
-
-    This status is returned after a successful API call whose processing couldn't be completed right away. The response body depends on the API function.
-
  * `204 No Content`
 
     This status is returned after a successful non-creational API call that has no response body.
@@ -3091,7 +3087,11 @@ Device's response:
 
 #### `PATCH /ports/{id}/value`
 
-Sets the value of a port. The port's attributes `enabled` and `writable` must be `true` for this function to succeed. The value type must match the port type and will be written to the port as soon as possible; the request is responded *after* the writing process is complete, whether it was successful or erroneous.
+Sets the value of a port. The port's attributes `enabled` and `writable` must be `true` for this function to succeed. The value type must match the port type.
+
+The supplied value must be passed to the [writing process](#port-writing-process) of the port, exactly like any other value written to it, either becoming port's *pending value* or being added to the writing queue, if one is implemented. Devices must not bypass the writing process (nor its queue, where one is implemented) for values supplied through this API function.
+
+The request is responded *after* the write operation of the supplied value is complete, whether it was successful or erroneous. A successful response indicates that the supplied value has effectively been written to the port, but not necessarily that the port still holds it by the time the response is received. 
 
 This API function requires at least `normal` access level.
 
@@ -3109,7 +3109,6 @@ This API function requires at least `normal` access level.
 
 **Particular status codes**:
 
- * `202 Accepted` - the port value hasn't been applied right away (i.e. the port has been supplied the new value, but it still reads the old value)
  * `400 Bad Request` - `error` field values:
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"invalid-value"` - the value supplied is invalid (see [Value Validation](#value-validation))
