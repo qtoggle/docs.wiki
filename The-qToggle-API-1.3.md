@@ -7,8 +7,7 @@
       - [Port Types](#port-types)
       - [Port Reading Process](#port-reading-process)
       - [Port Writing Process](#port-writing-process)
-      - [Port Value Changes](#port-value-changes)
-      - [Change Detection and Triggering](#change-detection-and-triggering)
+      - [Last Value](#port-last-value)
       - [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)
       - [Virtual Ports](#virtual-ports)
     - [Attributes](#attributes)
@@ -28,8 +27,8 @@
     - [Expression Validation](#expression-validation)
     - [Expression Evaluation](#expression-evaluation)
       - [Evaluation Triggers And Dependencies](#evaluation-triggers-and-dependencies)
-      - [Data Types](#data-types)
       - [Evaluation Result](#evaluation-result)
+      - [Data Types](#data-types)
       - [Literal Value Expressions](#literal-value-expressions)
       - [Function Expressions](#function-expressions)
       - [Port Value Expressions](#port-value-expressions)
@@ -182,6 +181,8 @@ All enabled ports should be read in a loop, continuously, with a sampling rate t
 
 If a port's value could not be read at all since the moment the port has been enabled, its *last read value* is *unavailable*.
 
+During this reading process, whenever the newly read value of an enabled port changes compared to the *last read value*, a value-change event occurs.
+
 Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
 
 #### Port Writing Process
@@ -190,44 +191,32 @@ The operation of writing a value to a port is rarely instantaneous; operations r
 
 Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes. A *pending value* must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. For devices that implement a writing queue, the most recent value from queue should be treated as *pending value*. This value will simply be referred to as the port's *pending value* and is associated to the `pending_value` port attribute.
 
-Devices must keep track of the last (successfully, confirmed) written value for each port, along with the time when it happened.
+Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when it happened; this value is known as port's *last written value*.
 
-#### Port Value Changes
+Similarly, a port's *target value* is defined as:
+ * the *pending value*, if available
+ * the *last written value*, if available
+ * all above cases failing, the port's *target value* is *unavailable*
 
-The device should always keep the *last read value* for each port. The *last read value* of a port is determined by continuous reads, as described in [Port Reading Process](#port-reading-process). Whenever the newly read value of an enabled port changes compared to the *last read value*, the *last read value* should be updated accordingly.
-
-The change can have one of the following causes:
-
- * native/hardware (e.g. interrupts or hardware register changes)
- * API calls to [`PATCH /ports/{id}/value`](#patch-portsidvalue)
- * sequences, as a result to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API calls
- * value expression evaluation, for ports configured with [Expressions](#expressions)
-
-The device should be prepared to handle port values that are *unavailable* (cases when no value is known for a certain port).
+#### Last Value
 
 The device must keep track of the *last value*, for each of its enabled ports. This value is defined as follows:
- * if there's a *pending value*, it's considered the last value
- * if both *last written value* and *last read value* are available for the port, the newer among them is considered the last value
- * otherwise, if only one of *last written value* and *last read value* is available, it is considered the last value
- * all above cases failing, the port's last value is considered *unavailable*
-
-#### Change Detection and Triggering
-
-Change detection behaves differently depending on the mechanism being triggered:
-
-**For value-change events** (webhooks, notifications, history logging): Changes are detected by comparing the newly read value against the *last read value*. When a difference is detected, value-change events are triggered. This ensures that events are triggered only by actual physical/hardware changes or confirmed write operations, not by pending writes.
-
-**For expression evaluation**: Port value expressions (using the `$port_id` syntax) reference the port's *last value*, which includes pending and written values as defined above. Expression results are written to their associated ports only if they differ from the port's *last value*. This prevents unnecessary write operations when a port already has a pending write or when the expression result matches the most recent known state.
+ * if a *pending value* is available, it's considered as the *last value*
+ * if both *last written value* and *last read value* are available for the port, the newer among them is considered as the *last value*
+ * otherwise, if only one of *last written value* and *last read value* is available, it is considered a the *last value*
+ * all above cases failing, the port's *last value* is *unavailable*
 
 #### Persisting Port State Across Restarts
 
-For ports with the `persisted` attribute set to `true`, devices should preserve port state across power losses or system resets. The following port state information should be persisted:
+Devices should preserve port state across power losses or system resets. The following port state information should be persisted:
 
  * *last read value* and its timestamp
  * *last written value* and its timestamp
- * *pending value* (or the entire pending write queue, if a queue is implemented)
+ * *pending value* (or the entire writing queue, if a queue is implemented)
 
-Upon device restart, the persisted state should be restored before the port is enabled. If a *pending value* was persisted, the device should attempt to complete the pending write operation after restart. If the write operation cannot be completed or fails, the *pending value* should be cleared.
+Upon device restart, the persisted state should be restored before the port is enabled. If a *pending value* (or a writing queue) was persisted, the device should attempt to simply restore it.
+
+The persistence mechanism however is not a hard requirement: some implementations may choose not to persist these values, to persist only some of them or to persist them at larger intervals instead of right away. One of the possible reasons behind such a decision is avoiding too many flash memory writes.
 
 #### Virtual Ports
 
@@ -678,12 +667,6 @@ This attribute must be exposed by [Virtual Ports](#virtual-ports) and its value 
 
 This `boolean` attribute is not modifiable.
 
-#### `persisted`
-
-This attribute may be exposed by any port to indicate whether the port value should be preserved (persisted) across power losses or system resets.
-
-This `boolean` attribute is modifiable.
-
 #### `online`
 
 This attribute may be exposed by any port to indicate if the port is currently online (available, connected) or not.
@@ -746,11 +729,11 @@ This `number` attribute is modifiable. Valid values range from `0` to `214748364
 
 ### Value Expressions
 
-Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *literal values* and *functions*. Expressions are an optional functionality that may or may not be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty value has the effect of disabling a previous expression for that port.
+Instead of supplying explicit values to a writable port, it can be configured to use a value expression. When using expressions, a port's value will be calculated as a result of a formula that can include other *port values*, *attributes*, *literal values* and *functions*. Expressions are an optional functionality that may be supported by a port. Controlling the value expression of a port is done via the `expression` attribute. The presence of the `expression` port attribute indicates support for this feature. Setting an empty value has the effect of disabling a previous expression for that port.
 
 ### Transform Expressions
 
-In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before being actually written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions would be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated transform expressions for a port.
+In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before being actually written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions would be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated read and write transform expressions for a port.
 
 If a port has both `expression` and `transform_write` attributes set, the value that is actually written to it will first be generated by `expression` and then passed through `transform_write`, just like any other value written to the port.
 
@@ -760,7 +743,7 @@ A port cannot have an expression and a sequence at the same time. If the port is
 
 ### Internal State
 
-Some expressions require an internal state where they store details such as recent last few values or timing information. This state may be persisted across device resets. The state of port expressions must be reset when expression is changed or upon port disabling/enabling.
+Some expressions require an internal state where they store details such as recent last few values or timing information. This state must not be persisted across device resets; instead, the state of port expressions must be reset when expression is changed or upon port disabling/enabling.
 
 ### Syntax
 
@@ -800,7 +783,8 @@ Functions may require that some of their arguments be represented by an expressi
 The following expressions are considered invalid and must not be associated to a port:
 
  * expressions that are not syntactically correct
- * expressions containing functions having wrong number of arguments
+ * expressions containing unknown functions
+ * expressions containing functions with wrong number of arguments
  * expressions containing functions whose arguments do not respect the required expression kind
 
 A request to change any of the expression attributes to an invalid value must be responded with a `400 Bad Request`, with the `error` field set to `"invalid-field"` and `field` field set to `"expression"`. An additional field called `details` must contain the detailed reason why expression was found invalid. The following reasons are defined:
@@ -910,11 +894,11 @@ This reason should be used when an attribute expression is missing the colon att
 
 ### Expression Evaluation
 
-Expressions are evaluated upon specific triggers and the resulted value is then used to decide a port's read or written value. When an evaluation is triggered, an expression must always be evaluated completely, including all its function calls, down to the deepest level.
+Expressions are evaluated upon specific triggers and the resulted value is then used further in the pipeline, depending on the expression type. When an evaluation is triggered, an expression must always be evaluated completely, including all its function calls, down to the deepest level.
 
 #### Evaluation Triggers And Dependencies
 
-A value expression that belongs to an enabled port must be evaluated each time one of the values the expression depends on changes.
+A *value expression* that belongs to an enabled port must be evaluated each time one of the expression dependencies changes.
 
 The device should keep a set of dependencies for each expression. These dependencies are obtained as follows:
  * for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
@@ -923,9 +907,9 @@ The device should keep a set of dependencies for each expression. These dependen
  * for a *device attribute*, the attributes of the associated device
  * any other kind of expression has no dependency
 
-The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by traversing its arguments and reporting no dependencies instead.
+The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by recursively traversing its arguments and reporting no dependencies instead.
 
-Value expressions must also be evaluated immediately after being assigned to a port or when the port becomes enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
+Value expressions must also be evaluated immediately after being assigned to a port or right after the port is enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
 Some functions come with additional evaluation triggers, indicated by their description. Time-dependent functions, for example, have their specific time-dependent evaluation requirements. These triggers must be considered *in addition* to the standard triggers (such as port value changes).
 
@@ -933,15 +917,15 @@ When deciding the evaluation triggers of a function expression, the device must 
 
 Transform expressions, represented by the `transform_write` and `transform_read` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
 
-#### Data Types
-
-When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
-
 #### Evaluation Result
 
 The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the resulted value must be written to its associated port, unless the evaluated value is equal to the port's *last value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be passed to the writing process of its associated port, unless the evaluated value is equal to the port's *target value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+
+#### Data Types
+
+When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
 
 #### Literal Value Expressions
 
@@ -1825,7 +1809,7 @@ Each event generated by the device has a type; each type of event has its own pa
 
 #### `value-change`
 
-A `value-change` event is triggered when the value of a port changes. Determining when a port value has changed is done by the rules described in [Port Value Changes](#port-value-changes). This event has the following parameters:
+A `value-change` event is triggered when the value of a port changes. Determining when a port value has changed is done as described in the [Port Reading Process](#port-reading-process). This event has the following parameters:
 
     {
         "id": string,

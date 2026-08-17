@@ -2,6 +2,8 @@
 
  * [[The qToggle API 1.0]]
  * [[The qToggle API 1.1]]
+ * [[The qToggle API 1.2]]
+ * [[The qToggle API 1.3]]
 
 ## Additional API Specifications
 
