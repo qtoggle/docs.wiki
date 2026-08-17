@@ -1438,7 +1438,7 @@ Functions in this category must only be implemented by devices with support for 
 
     If the last delay is missing, it is considered `0`.
 
-    This function is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely).
+    This function is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely). The two mechanisms differ however when it comes to writing values to the port: the result of this function obeys the usual [evaluation result](#evaluation-result) rules and is therefore not passed to the writing process when equal to the port's *target value*, while the API call passes every value of the sequence to the writing process, unconditionally. Two identical successive values will thus result in a single port write when using this function, but in two distinct port writes when using the API call.
     
     This function must only be implemented by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
     
@@ -3143,7 +3143,13 @@ Device's response:
 
 This is an optional API function and may not be available in all implementations. The consumer may use [`GET /device`](#get-device) to find out whether this is supported or not by the device by checking the presence of the `"sequences"` value in the `flags` device attribute.
 
-Writes a sequence of values to a port, specifying the delay between each two successive values. The request is responded right away, before actually writing the sequence to the port. If the port has previously been configured to use a value expression, the request is rejected. If the port currently has a running sequence, the current sequence is stopped and replaced by the new one. Calling [`PATCH /ports/{id}/value`](#patch-portsidvalue) during the execution of a sequence should have its normal effect without interrupting or canceling the sequence.
+Writes a sequence of values to a port, specifying the delay between each two successive values. The request is responded right away, before any of the sequence values is passed to the writing process of the port. If the port has previously been configured to use a value expression, the request is rejected. If the port currently has a running sequence, the current sequence is stopped and replaced by the new one.
+
+Each value of the sequence must be passed to the [writing process](#port-writing-process) when its moment comes, exactly like any other value written to the port.
+
+The device must not attempt to stretch the sequence to accommodate slow write operations.
+
+Calling [`PATCH /ports/{id}/value`](#patch-portsidvalue) during the execution of a sequence should have its normal effect without interrupting or canceling the sequence; the supplied value is written in the order in which it reaches the writing process and will be overwritten by the next value of the sequence.
 
 The port's attributes `enabled` and `writable` must be `true` for this function to succeed. When disabling a port (i.e. setting the `enabled` attribute to `false`) or when removing a virtual port, a current sequence for that port, if present, must immediately be cancelled.
 
@@ -3168,7 +3174,7 @@ This API function requires at least `normal` access level.
     * `1` will make the sequence run only once (the last element in the `delays` list will be ignored)
     * any greater number will make the sequence run a number of times equal to that number
 
-A sequence can explicitly be cancelled by setting an expression, by disabling the port or by setting a new sequence. Setting an empty sequence is allowed and has the effect of cancelling a previous sequence. Devices may choose to persist repeating sequences, so that they can start over after a reset.
+A sequence can explicitly be cancelled by setting an expression, by disabling the port or by setting a new sequence. Setting an empty sequence is allowed and has the effect of cancelling a previous sequence. Cancelling a sequence only stops further values from being passed to the writing process; sequence values that have already been passed to it are ordinary port writes and are not revoked. Devices may choose to persist repeating sequences, so that they can start over after a reset.
 
 **Response** has no body.
 
