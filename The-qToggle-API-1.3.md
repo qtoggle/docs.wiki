@@ -193,11 +193,6 @@ Devices should not allow parallel port writes; instead, for each port, a write l
 
 Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when it happened; this value is known as port's *last written value*.
 
-Similarly, a port's *target value* is defined as:
- * the *pending value*, if available
- * the *last written value*, if available
- * all above cases failing, the port's *target value* is *unavailable*
-
 #### Last Value
 
 The device must keep track of the *last value*, for each of its enabled ports. This value is defined as follows:
@@ -921,7 +916,7 @@ Transform expressions, represented by the `transform_write` and `transform_read`
 
 The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the resulted value must be passed to the writing process of its associated port, unless the evaluated value is equal to the port's *target value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+After evaluation of a value expression, the resulted value must be passed to the writing process of its associated port, unless the evaluated value is equal to the port's *last value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
 
 #### Data Types
 
@@ -1438,7 +1433,7 @@ Functions in this category must only be implemented by devices with support for 
 
     If the last delay is missing, it is considered `0`.
 
-    This function is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely). The two mechanisms differ however when it comes to writing values to the port: the result of this function obeys the usual [evaluation result](#evaluation-result) rules and is therefore not passed to the writing process when equal to the port's *target value*, while the API call passes every value of the sequence to the writing process, unconditionally. Two identical successive values will thus result in a single port write when using this function, but in two distinct port writes when using the API call.
+    This function is similar to the [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) API call when `repeat` is set to `0` (i.e. repeat indefinitely). The two mechanisms differ however when it comes to writing values to the port: the result of this function obeys the usual [evaluation result](#evaluation-result) rules and is therefore not passed to the writing process when equal to the port's *last value*, while the API call passes every value of the sequence to the writing process, unconditionally. Two identical successive values will thus result in a single port write when using this function, but in two distinct port writes when using the API call.
     
     This function must only be implemented by devices that support sequences (i.e. those that expose `"sequences"` in the `flags` attribute).
     
@@ -1474,7 +1469,7 @@ The following expression represents the logically inverse value of port `gpio1`:
 
 The following expression implements a *flip-flop* on a port, controlled using `gpio1`; it will invert the value of the port each time `gpio1` becomes `true`:
 
-    IF($gpio1, NOT($), $)
+    IF($gpio1, NOT(IGNCHG($)), IGNCHG($))
 
 The following expression computes the double of the `adc0`, capping it at `1536`:
 
@@ -3060,10 +3055,6 @@ This API function requires at least `viewonly` access level.
 
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
- * `502 Bad Gateway` - `error` field values:
-    * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
- * `504 Gateway Timeout` - `error` field values:
-    * `"port-timeout"` - communication with the port timed out
 
 **Example**:
 
@@ -3089,15 +3080,25 @@ Device's response:
 
 Sets the value of a port. The port's attributes `enabled` and `writable` must be `true` for this function to succeed. The value type must match the port type.
 
-The supplied value must be passed to the [writing process](#port-writing-process) of the port, exactly like any other value written to it, either becoming port's *pending value* or being added to the writing queue, if one is implemented. Devices must not bypass the writing process (nor its queue, where one is implemented) for values supplied through this API function.
+The supplied value must be passed to the [writing process](#port-writing-process) of the port, exactly like any other value written to it, becoming port's *pending value* (or being added to the writing queue, if one is implemented). Devices must not bypass the writing process (nor its queue, where one is implemented) for values supplied through this API function.
 
 The request is responded *after* the write operation of the supplied value is complete, whether it was successful or erroneous. A successful response indicates that the supplied value has effectively been written to the port, but not necessarily that the port still holds it by the time the response is received. 
+
+By default, the request is responded as soon as the write operation is complete, with no consideration for the value subsequently read back from the port. The optional `timeout` query argument enables a *confirmation* mechanism: when set to a non-zero value, the request is responded only after the port's *last read value* becomes equal to the supplied value, but no later than `timeout` seconds after the request has been received by the device. If the port's *last read value* is already equal to the supplied value by the time the write operation completes, the request is responded right away.
+
+The confirmation mechanism relies exclusively on values obtained through the [reading process](#port-reading-process). The mechanism does not consider the origin of the read value: a matching value confirms the request regardless of whether it is a consequence of this particular write.
+
+The timeout covers the entire duration of the API call, including any time the supplied value spends waiting in the writing queue, as well as the write operation itself. If the timeout expires before a matching value is read, the request is responded with `504 Gateway Timeout`, even though the write operation itself may have been successful, or may not even have started yet; in the latter case, the supplied value is not revoked and will be written as usual. An erroneous write operation is responded as usual, without waiting for any confirmation.
 
 This API function requires at least `normal` access level.
 
 **Path** has the following arguments:
 
  * `id` specifies the identifier of the desired port
+
+**Request** has the following query arguments:
+
+ * `timeout` optional, specifies the *confirmation* timeout, in seconds, counted from the moment the request is received by the device. The default value is `0`, which disables the confirmation mechanism, responding the request as soon as the write operation is complete. If given, its value must be between `0` and `3600`.
 
 **Request** has the following body:
 
@@ -3113,18 +3114,21 @@ This API function requires at least `normal` access level.
     * `"read-only-port"` - this is a *read-only* port and cannot be written to
     * `"invalid-value"` - the value supplied is invalid (see [Value Validation](#value-validation))
     * `"port-disabled"` - the port's attribute `enabled` is `false`
+    * `"invalid-field"` - one of the fields is invalid; additional `field` field indicates the name of the field:
+        * `"timeout"` - `timeout` is not a number between `0` and `3600`
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
  * `502 Bad Gateway` - `error` field values:
     * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
  * `504 Gateway Timeout` - `error` field values:
     * `"port-timeout"` - communication with the port timed out
+    * `"value-timeout"` - the value read from the port did not become equal to the supplied value within the given `timeout`
 
 **Example**:
 
 Consumer's request:
 
-    PATCH /ports/gpio0/value HTTP/1.1
+    PATCH /ports/gpio0/value?timeout=5 HTTP/1.1
     Host: device.example.com
     Connection: close
     Cache-Control: no-cache
