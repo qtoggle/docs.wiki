@@ -902,6 +902,10 @@ The device should keep a set of dependencies for each expression. These dependen
  * for a *device attribute*, the attributes of the associated device
  * any other kind of expression has no dependency
 
+A *port value* dependency is tied to that one specific port's value, while *port attribute* and *device attribute* dependencies are tied to *all* attributes of the associated port or device, not just the one named in the expression. Therefore, an expression depending on a port attribute will be evaluated whenever *any* of that port's attributes changes.
+
+A port value dependency must also be considered changed whenever the referenced port becomes *enabled*. Since a disabled port's value is unavailable (see Port Value Expressions), a port becoming enabled makes its value newly available even when the underlying value itself is unchanged - this transition alone must trigger re-evaluation of any expression depending on that port's value. Other availability-related port attributes (such as `online`) should also be considered for the same mechanism.
+
 The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by recursively traversing its arguments and reporting no dependencies instead.
 
 Value expressions must also be evaluated immediately after being assigned to a port or right after the port is enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
