@@ -945,7 +945,7 @@ If any argument of a function is *unavailable*, the function must be evaluated a
 
 The result of a port value expression is the *last value* known for that port when the expression is evaluated.
 
-The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value.
+The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value. This restriction applies only to port *value* expressions; port *attribute* expressions (see [Port Attribute Expressions](#port-attribute-expressions)) remain evaluable on disabled ports.
 
 On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
 
@@ -960,6 +960,8 @@ A port attribute expression evaluates to the value of a named attribute of a spe
 A port attribute expression associated to a string attribute will be evaluated to `1` if and only if the attribute value as at least one character.
 
 If the referenced port does not exist, or the attribute is not present on that port, the result must be *unavailable*.
+
+Unlike [port value expressions](#port-value-expressions), the *enabled* state of the referenced port has no effect on the result: a disabled port's attributes remain fully accessible to attribute expressions.
 
 #### Device Attribute Expressions
 
