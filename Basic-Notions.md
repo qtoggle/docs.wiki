@@ -48,7 +48,7 @@ In real-world setups, it's difficult to individually manage many devices. A *hub
 
 Hubs act as consumers when talking to other devices, but they also expose an API interface that allows other consumers to see them as devices. This allows creating complex hierarchies of devices and hubs that are in a *master-slave* relationship.
 
-For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.0) API specifications.
+For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.1) API specifications.
 
 <p align="center">[[/images/master-slave.svg|Master-Slave]]</p>
 
@@ -89,7 +89,7 @@ Combining master-slave relationships between simple devices and hubs in a networ
 
 <p align="center">[[/images/hierarchical-topology.svg|Hierarchical-Topology]]</p>
 
-For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.0) API specifications.
+For more details, see the [Master-Slave Operation](https://github.com/qtoggle/docs/wiki/Master-Slave-Operation-1.1) API specifications.
 
 ### Access Levels
 
