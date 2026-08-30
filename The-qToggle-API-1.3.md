@@ -1553,7 +1553,7 @@ A trailing slash in the request's path is optional and the request must not be a
 
 When the request has been successfully processed, `200 OK` is returned and the response body contains the data described by each API function's documentation.
 
-The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `5xx` status codes to indicate a device-side error. In case of an error, in addition to the status code, the response will contain an error code that comes in the `error` field, in the body. The response body may contain other fields offering additional information.
+The server uses standard `4xx` HTTP status codes to indicate various errors in requests and `500 Internal Server Error` to indicate a device-side error. In case of an error, in addition to the status code, the response will contain an error code that comes in the `error` field, in the body. The response body may contain other fields offering additional information.
 
 The following status codes are common for all API functions:
 
@@ -1590,12 +1590,12 @@ The following status codes are common for all API functions:
 
  * `500 Internal Server Error`
 
-    This status indicates an unexpected device-side error. Error code must be set to `"unexpected-error"`. The additional `message` field may provide details on the error.
+    This status indicates a device-side error; the `error` field indicates the specific cause. An additional `message` field may provide further details.
 
- * `503 Service Unavailable`
+    The following common values are defined for the `error` field:
 
-    This status indicates that the device cannot currently process the request. The following values are defined for the `error` field:
      * `"busy"` - device is currently busy and the request should be repeated later
+     * `"unexpected-error"` - an unexpected device-side error
 
 API functions may have additional, specific status codes and/or error code, as mentioned in their documentation.
 
@@ -1645,7 +1645,7 @@ With API functions that use the `GET` method, function arguments (if any) must b
 
 If a request arrives before the completion of the previous one, the implementation may choose to:
 
- * block the new request and respond with `503 Service Unavailable` right away
+ * block the new request and respond with `500 Internal Server Error` and `error` set to `"busy"` right away
  * queue the new request
  * execute the new request in parallel with the previous one, if there are no concurrency issues
 
@@ -2462,7 +2462,7 @@ This is an optional API function and may not be available in all implementations
 
 The consumer should use an HTTP polling algorithm by repeatedly requesting [`GET /firmware`](#get-firmware) with a short timeout to determine the status of the firmware update process.
 
-The device may choose to reject API calls during the firmware update process by responding with `503 Service Unavailable` and an error set to `"busy"`. It should however allow requests to [`GET /firmware`](#get-firmware). The [`GET /firmware`](#get-firmware) API call must return a status other than `"idle"` immediately after [`PATCH /firmware`](#get-firmware).
+The device may choose to reject API calls during the firmware update process by responding with `500 Internal Server Error` and `error` set to `"busy"`. It should however allow requests to [`GET /firmware`](#get-firmware). The [`GET /firmware`](#get-firmware) API call must return a status other than `"idle"` immediately after [`PATCH /firmware`](#get-firmware).
 
 This API function requires `admin` access level.
 
@@ -2484,7 +2484,7 @@ Both fields are optional, but one of them must be present. If both are present, 
 
  * `404 Not Found` - `error` field values:
     * `"no-such-version"` - the specified version cannot be found
- * `503 Service Unavailable` - `error` field values:
+ * `500 Internal Server Error` - `error` field values:
     * `"busy"` - firmware update process is already running
 
 **Example**:
@@ -2975,9 +2975,8 @@ For more details on attributes, see [Standard Port Attributes](#standard-port-at
     * `"invalid-field"` - the value supplied for one of the attributes is invalid (see [Value Validation](#value-validation)); additional `field` field indicates the name of the attribute
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
- * `502 Bad Gateway` - `error` field values:
+ * `500 Internal Server Error` - `error` field values:
     * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
- * `504 Gateway Timeout` - `error` field values:
     * `"port-timeout"` - communication with the port timed out
 
 **Example**:
@@ -3094,7 +3093,7 @@ By default, the request is responded as soon as the write operation is complete,
 
 The confirmation mechanism relies exclusively on values obtained through the [reading process](#port-reading-process). The mechanism does not consider the origin of the read value: a matching value confirms the request regardless of whether it is a consequence of this particular write.
 
-The timeout covers the entire duration of the API call, including any time the supplied value spends waiting in the writing queue, as well as the write operation itself. If the timeout expires before a matching value is read, the request is responded with `504 Gateway Timeout`, even though the write operation itself may have been successful, or may not even have started yet; in the latter case, the supplied value is not revoked and will be written as usual. An erroneous write operation is responded as usual, without waiting for any confirmation.
+The timeout covers the entire duration of the API call, including any time the supplied value spends waiting in the writing queue, as well as the write operation itself. If the timeout expires before a matching value is read, the request is responded with `500 Internal Server Error` and `error` set to `"port-timeout"`, even though the write operation itself may have been successful, or may not even have started yet; in the latter case, the supplied value is not revoked and will be written as usual. An erroneous write operation is responded as usual, without waiting for any confirmation.
 
 This API function requires at least `normal` access level.
 
@@ -3124,9 +3123,8 @@ This API function requires at least `normal` access level.
         * `"timeout"` - `timeout` is not a number between `0` and `3600`
  * `404 Not Found` - `error` field values:
     * `"no-such-port"` - a port with the given `id` does not exist
- * `502 Bad Gateway` - `error` field values:
+ * `500 Internal Server Error` - `error` field values:
     * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
- * `504 Gateway Timeout` - `error` field values:
     * `"port-timeout"` - communication with the port timed out
     * `"value-timeout"` - the value read from the port did not become equal to the supplied value within the given `timeout`
 
