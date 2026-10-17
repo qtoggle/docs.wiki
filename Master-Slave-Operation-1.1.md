@@ -3,6 +3,7 @@
     - [HTTP Status Codes](#http-status-codes)
     - [API Call Forwarding](#api-call-forwarding)
     - [Slave Ports](#slave-ports)
+      - [Reserved Identifier Prefixes](#reserved-identifier-prefixes)
       - [Attributes](#attributes)
         - [`id`](#id)
         - [`tag`](#tag)
@@ -82,6 +83,16 @@ All ports from slave devices must be exposed directly by the master. Slave port 
 After adding a slave to the master, all mechanisms on master must take the slave and its ports into account.
 
 The master must keep a cache of all attributes of slave ports, including their values, so that they are available even when a slave device is offline.
+
+#### Reserved Identifier Prefixes
+
+The part of a port identifier that precedes the first dot is reserved for slave device names. The master must not have a local port whose identifier starts with the name of one of its slaves, followed by a dot. The prefix is the only thing that tells a consumer which device owns a port, so it must have a single meaning.
+
+The master must refuse any request that would break this rule. A `POST /ports` call asking for a virtual port whose identifier starts with a slave name followed by a dot must be responded with `400 Bad Request` and an `error` field set to `"duplicate-port"`, even though no port with that exact identifier exists yet.
+
+The dot is part of the rule. A local port whose identifier is exactly a slave name, with no dot, is allowed. Slave port identifiers always carry a dot, so such an identifier can never collide with one. Ports and devices are separate namespaces, so a master may have both a slave named `mydev1` and a local port named `mydev1`.
+
+The rule works the other way round as well, and is enforced when adding or renaming a slave. See [Device Names](#device-names).
 
 #### Attributes
 
@@ -251,9 +262,13 @@ An additional `provisioning` attribute must be exposed by each slave port throug
 
 Slave devices are uniquely identified on master by their name. The master must not have two or more devices with the same name, at the same time. The master must also not have a slave with the same name as its own.
 
+A slave name must not clash with a local port identifier either. The master must not have a slave whose name, followed by a dot, is a prefix of one of its local port identifiers. For example, a master that owns a local port called `mydev1.gpio1` must not have a slave named `mydev1`. A local port named exactly `mydev1` is not a clash and does not block the slave. See [Reserved Identifier Prefixes](#reserved-identifier-prefixes).
+
 When adding a new slave, the master must first fetch its attributes and refuse the addition if the name conditions above are not met.
 
-Upon receiving events from an existing slave, the master must check for name changes. If the name has been changed, it must update all internal references to the device's name (e.g. port identifiers, persisted data). If however, the new name is a duplicate, the slave must be disabled.
+Upon receiving events from an existing slave, the master must check for name changes. If the name has been changed, it must update all internal references to the device's name (e.g. port identifiers, persisted data). If however, the new name is a duplicate or clashes with a local port identifier, the slave must be disabled.
+
+A rename never changes the identifier of a local port. After a slave is renamed or removed, local ports keep the identifiers they had.
 
 ### Slave Parameters
 
@@ -277,6 +292,8 @@ With regards to the `GET /backup/endpoints` API call, a master device must not l
 Restoring `/devices` must take place before `/ports`, given that the ports backup section may contain master-specific attributes corresponding to slave ports. To that end, the order used for [`PUT /devices`](#put-devices) should be `15`.
 
 When it comes to `PUT /ports`, dealing with local ports (those that live on master) must be done as indicated by the qToggle API specifications. However, ports that reside on slaves must be treated differently: the master must not forward any of their attributes to the corresponding slaves. Instead, attributes that live on master (such as `expression`) must be restored as indicated in the request, while purely remote attributes should be ignored. A restore operation on master should never attempt to update values on slave ports.
+
+To tell the two apart, the master must use the identifier prefix: an entry whose identifier starts with the name of a restored slave, followed by a dot, is a slave port. Because that prefix is reserved (see [Reserved Identifier Prefixes](#reserved-identifier-prefixes)), no local port can be mistaken for a slave port this way. Entries that are not slave ports must be restored as local ports, which means a `virtual` entry must be created before its attributes are applied.
 
 ### History
 
@@ -569,7 +586,7 @@ The response body may contain JSON References.
 **Particular status codes**:
 
  * `400 Bad Request` - `error` field values:
-    * `"duplicate-device"` - a device with this name or these parameters already exists
+    * `"duplicate-device"` - a device with this name or these parameters already exists, or this name clashes with a local port identifier (see [Device Names](#device-names))
     * `"forbidden"` - authentication/authorization problems
     * `"no-listen-support"` - `listen_enabled` was set to `true` but device does not support listening
     * `"listening-and-polling"` - both listening and polling are enabled (`poll_interval` is greater than `0` and `listen_enabled` is `true`)
