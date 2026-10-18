@@ -177,7 +177,9 @@ Each port in a qToggle device has one of the following types:
 
 #### Port Reading Process
 
-All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value. Devices must also keep track of the time when the last (successful) read took place.
+All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value, taken after applying `transform_read`, if set. Devices must also keep track of the time when the last successful read took place. This time must be updated on every successful read, whether or not the read value differs from the *last read value*.
+
+Devices should offer ports a way to skip a read, when they have no new value to offer at that moment. Examples are ports that only learn their value when a remote party reports it, or ports that are polled less often than the reading loop runs. A skipped read is not a successful read: it leaves both the *last read value* and the time of the last read unchanged. Likewise, a read that results in an *unavailable* value is not a successful read and must not update the time of the last read; a change of the *last read value* to *unavailable* must however still be recorded, triggering a value-change event.
 
 If a port's value could not be read at all since the moment the port has been enabled, its *last read value* is *unavailable*.
 
@@ -193,13 +195,17 @@ Devices should not allow parallel port writes; instead, for each port, a write l
 
 Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when it happened; this value is known as port's *last written value*.
 
+The *pending value* and the *last written value* are both the value passed to the writing process, before applying `transform_write`, if set. Just like the *last read value*, they are expressed in the same terms as the values consumers read from and write to the port, so they can be compared with each other. The value that results from `transform_write`, and is actually written to the port, is internal to the port and must not be compared with any of them.
+
 #### Last Value
 
 The device must keep track of the *last value*, for each of its enabled ports. This value is defined as follows:
  * if a *pending value* is available, it's considered as the *last value*
- * if both *last written value* and *last read value* are available for the port, the newer among them is considered as the *last value*
+ * if both *last written value* and *last read value* are available for the port, the newer among them is considered as the *last value*, comparing the time of the last successful write with the time of the last successful read
  * otherwise, if only one of *last written value* and *last read value* is available, it is considered a the *last value*
  * all above cases failing, the port's *last value* is *unavailable*
+
+Since the time of the last read is updated on every successful read, a read that completes after a write makes the *last read value* the *last value*, even if it still returns the value the port held before the write.
 
 #### Persisting Port State Across Restarts
 
@@ -3093,7 +3099,7 @@ By default, the request is responded as soon as the write operation is complete,
 
 The confirmation mechanism relies exclusively on values obtained through the [reading process](#port-reading-process). The mechanism does not consider the origin of the read value: a matching value confirms the request regardless of whether it is a consequence of this particular write.
 
-The timeout covers the entire duration of the API call, including any time the supplied value spends waiting in the writing queue, as well as the write operation itself. If the timeout expires before a matching value is read, the request is responded with `500 Internal Server Error` and `error` set to `"port-timeout"`, even though the write operation itself may have been successful, or may not even have started yet; in the latter case, the supplied value is not revoked and will be written as usual. An erroneous write operation is responded as usual, without waiting for any confirmation.
+The timeout covers the entire duration of the API call, including any time the supplied value spends waiting in the writing queue, as well as the write operation itself. If the timeout expires before a matching value is read, the request is responded with `500 Internal Server Error` and `error` set to `"value-timeout"`, even though the write operation itself may have been successful, or may not even have started yet; in the latter case, the supplied value is not revoked and will be written as usual. An erroneous write operation is responded as usual, without waiting for any confirmation.
 
 This API function requires at least `normal` access level.
 
@@ -3126,7 +3132,7 @@ This API function requires at least `normal` access level.
  * `500 Internal Server Error` - `error` field values:
     * `"port-error"` - error communicating with the port (e.g. a hardware fault); additional `message` field may show details about the error
     * `"port-timeout"` - communication with the port timed out
-    * `"value-timeout"` - the value read from the port did not become equal to the supplied value within the given `timeout`
+    * `"value-timeout"` - the supplied value was not written and then read back from the port within the given `timeout`
 
 **Example**:
 
