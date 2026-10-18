@@ -183,6 +183,8 @@ Devices should offer ports a way to skip a read, when they have no new value to 
 
 If a port's value could not be read at all since the moment the port has been enabled, its *last read value* is *unavailable*.
 
+A port that reports its *last written value* as its read value (e.g. an *output-only* port) must report it as is, without applying `transform_read`, since the *last written value* is taken before applying `transform_write`.
+
 During this reading process, whenever the newly read value of an enabled port changes compared to the *last read value*, a value-change event occurs.
 
 Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
