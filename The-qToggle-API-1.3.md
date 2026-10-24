@@ -177,7 +177,7 @@ Each port in a qToggle device has one of the following types:
 
 #### Port Reading Process
 
-All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value, taken after applying `transform_read`, if set. Devices must also keep track of the time when the last successful read took place. This time must be updated on every successful read, whether or not the read value differs from the *last read value*.
+All enabled ports should be read in a loop, continuously, with a sampling rate that may be configured on a port basis or decided by the implementation. A port's *last read value* is always the most recent successfully read value, taken after applying `transform_read`, if set. Devices must also keep track of the time when the last successful read took place. This time must be updated on every successful read, whether or not the read value differs from the *last read value*. The time of a read is the moment its value was taken from the port: the moment the read started, for a port that is read directly, or the moment the value was obtained, for a port that offers a value obtained earlier (e.g. a value polled in the background or reported by a remote party). A read that is still in progress may return a value that predates anything that happened while it was running, so the moment it completes must not be used.
 
 Devices should offer ports a way to skip a read, when they have no new value to offer at that moment. Examples are ports that only learn their value when a remote party reports it, or ports that are polled less often than the reading loop runs. A skipped read is not a successful read: it leaves both the *last read value* and the time of the last read unchanged. Likewise, a read that results in an *unavailable* value is not a successful read and must not update the time of the last read; a change of the *last read value* to *unavailable* must however still be recorded, triggering a value-change event.
 
@@ -195,7 +195,7 @@ The operation of writing a value to a port is rarely instantaneous; operations r
 
 Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes. A *pending value* must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. For devices that implement a writing queue, the most recent value from queue should be treated as *pending value*. This value will simply be referred to as the port's *pending value* and is associated to the `pending_value` port attribute.
 
-Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when it happened; this value is known as port's *last written value*.
+Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when the write completed; this value is known as port's *last written value*.
 
 The *pending value* and the *last written value* are both the value passed to the writing process, before applying `transform_write`, if set. Just like the *last read value*, they are expressed in the same terms as the values consumers read from and write to the port, so they can be compared with each other. The value that results from `transform_write`, and is actually written to the port, is internal to the port and must not be compared with any of them.
 
@@ -207,7 +207,7 @@ The device must keep track of the *last value*, for each of its enabled ports. T
  * otherwise, if only one of *last written value* and *last read value* is available, it is considered a the *last value*
  * all above cases failing, the port's *last value* is *unavailable*
 
-Since the time of the last read is updated on every successful read, a read that completes after a write makes the *last read value* the *last value*, even if it still returns the value the port held before the write.
+Since the time of the last read is updated on every successful read, a read whose value was taken after a write completed makes the *last read value* the *last value*, even if it still returns the value the port held before the write. A read whose value was taken before the write completed doesn't, even if the read itself completes after the write.
 
 #### Persisting Port State Across Restarts
 
