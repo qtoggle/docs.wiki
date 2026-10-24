@@ -1,6 +1,7 @@
   - [Masters And Slaves](#masters-and-slaves)
     - [Master Device Constraints](#master-device-constraints)
     - [HTTP Status Codes](#http-status-codes)
+    - [Retrying API Calls](#retrying-api-calls)
     - [API Call Forwarding](#api-call-forwarding)
     - [Slave Ports](#slave-ports)
       - [Reserved Identifier Prefixes](#reserved-identifier-prefixes)
@@ -67,6 +68,14 @@ When the master calls API functions on a slave, `500 Internal Server Error` must
  * `"other-error"` - any other unexpected error; additional `message` field may provide more details
  * `"device-offline"` - the device is currently offline (see [Offline Devices](#offline-devices))
  * `"device-timeout"` - a timeout occurred when communicating with the slave device; the timeout used when waiting for the slave device's response is up to the implementation
+
+### Retrying API Calls
+
+The master may retry a failed API call to a slave, but only when the request is known not to have reached the slave (e.g. the connection was refused, or the host could not be resolved or reached), or when the slave answered with the `busy` error. Any other failure, including a timeout, must not be retried, except for `GET` requests: the slave may have already processed the request, and repeating it may not be safe.
+
+A retried request must not override a newer request to the same API function. The master must therefore drop a pending retry as soon as a newer request to the same API function is issued.
+
+The number of retries and the delay between them are left to the implementation.
 
 ### API Call Forwarding
 
@@ -230,7 +239,7 @@ The master should keep an internal *online* state for each of its registered sla
 
 For slaves with listening enabled, the master must use the listening mechanism to detect offline devices: a slave device not responding correctly to a listen request within the established listen timeout (plus a guard interval left to the implementation) is considered offline.
 
-For slaves with polling enabled, the master must use the [Device Polling](#device-polling) mechanism to detect offline devices: a slave device not responding correctly to a polling request within a timeout interval (left to the implementation) is considered offline.
+For slaves with polling enabled, the master must use the [Device Polling](#device-polling) mechanism to detect offline devices: a slave device not responding correctly to a polling request within a timeout interval (left to the implementation) is considered offline. The master may require a number of consecutive failed polling requests (left to the implementation) before considering the device offline. Polling requests should not be retried as described in [Retrying API Calls](#retrying-api-calls), since that would delay the detection of offline devices.
 
 #### Permanently Offline Devices
 
@@ -250,7 +259,7 @@ Internal provisioning flags should be used to mark device/port attributes, port 
 
 As soon as the device gets back online, the master must immediately provision it with the new values, issuing corresponding requests to the device. For [Permanently Offline Devices](#permanently-offline-devices), as soon as the master receives a request to [`POST /devices/{name}/events`](#post-devicesnameevents) from the offline slave, it can assume the device is reachable for a limited period of time; the master must then immediately provision it with the new values, issuing corresponding requests to the device with the updated values.
 
-In case of slave API call errors, the master may employ a retry mechanism. The provisioning flags should be cleared when the master succeeds pushing the provisioning values to the slave, or upon reaching a certain number of retries.
+In case of slave API call errors, the master may retry the calls, as described in [Retrying API Calls](#retrying-api-calls). The provisioning flags should be cleared when the master succeeds pushing the provisioning values to the slave, or upon reaching a certain number of retries.
 
 When receiving events carrying new attribute values or port values from a slave, values associated locally with a provisioning flag that is set must be ignored by the master.
 
