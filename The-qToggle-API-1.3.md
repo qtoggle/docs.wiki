@@ -187,7 +187,7 @@ A port that reports its *last written value* as its read value (e.g. an *output-
 
 During this reading process, whenever the newly read value of an enabled port changes compared to the *last read value*, a value-change event occurs.
 
-If the port has [`enforce_value`](#enforce_value) set to `true`, such a change may also trigger a write. When the new value differs from the *last written value*, the device passes the *last written value* to the writing process again. Nothing is written if the port has no *last written value*, if the new value is *unavailable*, or if a write is pending. Only changes count: reading the same value again never triggers a write, so a read that still shows the old value right after a write is harmless. After a write fails (including all its retries), enforcing stops until a write succeeds again, so that an older value is never written over a newer one.
+If the port has [`enforce_value`](#enforce_value) set to `true`, such a change may also trigger a write. When the new value differs from the *last written value*, the device must pass the *last written value* to the writing process again. Nothing is written if the port has no *last written value*, if the new value is *unavailable*, or if a write is pending. Only changes count: reading the same value again never triggers a write, so a read that still shows the old value right after a write is harmless. After a write fails (including all its retries), enforcing stops until a write succeeds again, so that an older value is never written over a newer one.
 
 Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
 
@@ -201,7 +201,7 @@ Devices must keep track of the last (successful, confirmed) written value for ea
 
 A write is successful only once the value has actually been written to the port, as far as the device can tell. A value that was only handed over for writing doesn't count.
 
-A port may retry failed writes, if it has [`write_retry_count`](#write_retry_count) set above `0`. After a failed write, the device waits [`write_retry_interval`](#write_retry_interval) milliseconds and writes the same value again, up to `write_retry_count` times. `transform_write` is not applied again. Only errors that occur while writing to the port are retried; a value that becomes *unavailable* after `transform_write` is not.
+If a port has [`write_retry_count`](#write_retry_count) set above `0`, the device must retry its failed writes. After a failed write, the device waits [`write_retry_interval`](#write_retry_interval) milliseconds and writes the same value again, up to `write_retry_count` times. Retries take place after `transform_write`, so each attempt writes the value that resulted from it. Only errors that occur while writing to the port are retried; a value that becomes *unavailable* after `transform_write` is not.
 
 During retries, the value stays the port's *pending value*, and the writing queue waits. The write is complete once the value is written, or once the last retry fails; consumers only see this final result. Disabling the port stops any retry in progress, and the write fails. Changes to the retry attributes take effect from the next attempt.
 
@@ -722,7 +722,7 @@ This attribute indicates how many times a failed write is retried. See [Port Wri
 
 It may be exposed by `writable` ports. Ports that can't tell when a write fails should not expose it, since retries would never start for them.
 
-Retries should only be turned on for ports where writing the same value twice has the same effect as writing it once. Each retry is an extra write, which can wear out flash memory or break radio duty-cycle limits.
+Each retry is an extra write, so retries should only be turned on for ports where writing the same value twice has the same effect as writing it once.
 
 This `number` attribute is modifiable. Valid values are `0` or greater; devices may set an upper limit.
 
@@ -738,9 +738,9 @@ This `number` attribute is modifiable. Valid values are `0` or greater; devices 
 
 This attribute indicates whether the device should keep the port at its *last written value*. When `true`, the device writes that value again whenever a read shows the port has changed to something else (e.g. after a power loss, or when changed by hand). See [Port Reading Process](#port-reading-process). The default is `false`.
 
-It may be exposed by `writable` ports that can be read.
+It may be exposed by `writable` ports.
 
-Enforcing works against anyone who changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, which can wear out flash memory or break radio duty-cycle limits.
+Enforcing works against anything that changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report intermediate values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, so enforcing should only be turned on for ports where writing the same value twice has the same effect as writing it once.
 
 This `boolean` attribute is modifiable.
 
