@@ -11,6 +11,9 @@
         - [`expression`](#expression)
         - [`history_interval`](#history_interval)
         - [`history_retention`](#history_retention)
+        - [`write_retry_count`](#write_retry_count)
+        - [`write_retry_interval`](#write_retry_interval)
+        - [`enforce_value`](#enforce_value)
         - [`online`](#online)
         - [`last_sync`](#last_sync)
         - [`expires`](#expires)
@@ -126,6 +129,18 @@ The `history_interval` attribute must be handled separately, on master, as descr
 ##### `history_retention`
 
 The `history_retention` attribute must be handled separately, on master, as described in [History](#history).
+
+##### `write_retry_count`
+
+The `write_retry_count` attribute must not be exposed by the master for slave ports, and the master must not retry writes to slave ports itself. Otherwise a write could be retried by both the master and the slave. The slave applies its own setting, which can be changed through [API Call Forwarding](#api-call-forwarding).
+
+##### `write_retry_interval`
+
+The `write_retry_interval` attribute must not be exposed by the master for slave ports, for the same reason as [`write_retry_count`](#write_retry_count).
+
+##### `enforce_value`
+
+The `enforce_value` attribute must not be exposed by the master for slave ports, and the master must not enforce values of slave ports itself. The slave applies its own setting, which can be changed through [API Call Forwarding](#api-call-forwarding).
 
 ##### `online`
 
