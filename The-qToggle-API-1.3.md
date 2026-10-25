@@ -197,6 +197,8 @@ Devices should not allow parallel port writes; instead, for each port, a write l
 
 Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when the write completed; this value is known as port's *last written value*.
 
+A write is successful only once the value has actually been written to the port, as far as the device can tell. A value that was only handed over for writing doesn't count.
+
 The *pending value* and the *last written value* are both the value passed to the writing process, before applying `transform_write`, if set. Just like the *last read value*, they are expressed in the same terms as the values consumers read from and write to the port, so they can be compared with each other. The value that results from `transform_write`, and is actually written to the port, is internal to the port and must not be compared with any of them.
 
 #### Last Value
@@ -2746,7 +2748,7 @@ The device must begin with removal of all virtual ports. The device must restore
 
 Any field in these dictionaries that is not used to create a virtual port and does not belong to a modifiable attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
-The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
+The `value` field, if present, must be passed to the [writing process](#port-writing-process) of the port, just like a value supplied through [`PATCH /ports/{id}/value`](#patch-portsidvalue). A value that is not valid for the port (e.g. outside `min` and `max`) must be skipped. Any errors that occur while setting the value must be silently ignored.
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
@@ -2817,7 +2819,7 @@ Unlike [`PUT /ports`](#put-ports), port attributes of non-virtual ports are not 
 
 Any field in these dictionaries that is not an attribute, whether the respective attribute exists or not, must be silently ignored. However, any error in creating a port or applying a port's modifiable attribute must immediately stop the processing of request and must result in a corresponding error response.
 
-The `value` field, if present, should be used to update the port value; any errors occurred during setting the value must however be silently ignored.
+The `value` field, if present, must be passed to the [writing process](#port-writing-process) of the port, just like a value supplied through [`PATCH /ports/{id}/value`](#patch-portsidvalue). A value that is not valid for the port (e.g. outside `min` and `max`) must be skipped. Any errors that occur while setting the value must be silently ignored.
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
