@@ -189,6 +189,8 @@ During this reading process, whenever the newly read value of an enabled port ch
 
 If the port has [`enforce_value`](#enforce_value) set to `true`, such a change may also trigger a write. When the new value differs from the *last written value*, the device must pass the *last written value* to the writing process again. Nothing is written if the port has no *last written value*, if the new value is *unavailable*, or if a write is pending. Only changes count: reading the same value again never triggers a write, so a read that still shows the old value right after a write is harmless. After a write fails (including all its retries), enforcing stops until a write succeeds again, so that an older value is never written over a newer one.
 
+Enforcing can only react to what reads show. If the port goes back to another value before the next read takes its value, no read ever shows the enforced value. This is a *fast revert*. The reads then show no change, so enforcing doesn't act again until the read value changes. A fast revert happens when the port keeps the enforced value for less than the time until a read next takes a value from it. For a port that is read directly, that's the interval of the reading loop. For a port that offers a value obtained earlier, it's the time until it obtains a new one.
+
 Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
 
 #### Port Writing Process
@@ -740,7 +742,7 @@ This attribute indicates whether the device should keep the port at its *last wr
 
 It may be exposed by `writable` ports.
 
-Enforcing works against anything that changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report intermediate values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, so enforcing should only be turned on for ports where writing the same value twice has the same effect as writing it once.
+Enforcing works against anything that changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report intermediate values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, so enforcing should only be turned on for ports where writing the same value twice has the same effect as writing it once. Enforcing can't keep a port at its value against a *fast revert* (see [Port Reading Process](#port-reading-process)).
 
 This `boolean` attribute is modifiable.
 
