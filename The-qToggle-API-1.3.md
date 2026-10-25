@@ -187,6 +187,8 @@ A port that reports its *last written value* as its read value (e.g. an *output-
 
 During this reading process, whenever the newly read value of an enabled port changes compared to the *last read value*, a value-change event occurs.
 
+If the port has [`enforce_value`](#enforce_value) set to `true`, such a change may also trigger a write. When the new value differs from the *last written value*, the device passes the *last written value* to the writing process again. Nothing is written if the port has no *last written value*, if the new value is *unavailable*, or if a write is pending. Only changes count: reading the same value again never triggers a write, so a read that still shows the old value right after a write is harmless. After a write fails (including all its retries), enforcing stops until a write succeeds again, so that an older value is never written over a newer one.
+
 Devices should not allow parallel port reads; instead, for each port, a read lock should be used to prevent concurrent reads.
 
 #### Port Writing Process
@@ -198,6 +200,10 @@ Devices should not allow parallel port writes; instead, for each port, a write l
 Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when the write completed; this value is known as port's *last written value*.
 
 A write is successful only once the value has actually been written to the port, as far as the device can tell. A value that was only handed over for writing doesn't count.
+
+A port may retry failed writes, if it has [`write_retry_count`](#write_retry_count) set above `0`. After a failed write, the device waits [`write_retry_interval`](#write_retry_interval) milliseconds and writes the same value again, up to `write_retry_count` times. `transform_write` is not applied again. Only errors that occur while writing to the port are retried; a value that becomes *unavailable* after `transform_write` is not.
+
+During retries, the value stays the port's *pending value*, and the writing queue waits. The write is complete once the value is written, or once the last retry fails; consumers only see this final result. Disabling the port stops any retry in progress, and the write fails. Changes to the retry attributes take effect from the next attempt.
 
 The *pending value* and the *last written value* are both the value passed to the writing process, before applying `transform_write`, if set. Just like the *last read value*, they are expressed in the same terms as the values consumers read from and write to the port, so they can be compared with each other. The value that results from `transform_write`, and is actually written to the port, is internal to the port and must not be compared with any of them.
 
@@ -709,6 +715,34 @@ This attribute represents an expression used to transform the value right after 
 An empty value means no reading transformation.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
+
+#### `write_retry_count`
+
+This attribute indicates how many times a failed write is retried. See [Port Writing Process](#port-writing-process). The value `0` turns retries off and is the default.
+
+It may be exposed by `writable` ports. Ports that can't tell when a write fails should not expose it, since retries would never start for them.
+
+Retries should only be turned on for ports where writing the same value twice has the same effect as writing it once. Each retry is an extra write, which can wear out flash memory or break radio duty-cycle limits.
+
+This `number` attribute is modifiable. Valid values are `0` or greater; devices may set an upper limit.
+
+#### `write_retry_interval`
+
+This attribute indicates the time to wait between write attempts, in milliseconds. The interval is fixed. The value `0` means retrying right away.
+
+It should be exposed by ports that expose `write_retry_count`.
+
+This `number` attribute is modifiable. Valid values are `0` or greater; devices may set an upper limit.
+
+#### `enforce_value`
+
+This attribute indicates whether the device should keep the port at its *last written value*. When `true`, the device writes that value again whenever a read shows the port has changed to something else (e.g. after a power loss, or when changed by hand). See [Port Reading Process](#port-reading-process). The default is `false`.
+
+It may be exposed by `writable` ports that can be read.
+
+Enforcing works against anyone who changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, which can wear out flash memory or break radio duty-cycle limits.
+
+This `boolean` attribute is modifiable.
 
 #### `history_interval`
 
@@ -3098,6 +3132,8 @@ Sets the value of a port. The port's attributes `enabled` and `writable` must be
 The supplied value must be passed to the [writing process](#port-writing-process) of the port, exactly like any other value written to it, becoming port's *pending value* (or being added to the writing queue, if one is implemented). Devices must not bypass the writing process (nor its queue, where one is implemented) for values supplied through this API function.
 
 The request is responded *after* the write operation of the supplied value is complete, whether it was successful or erroneous. A successful response indicates that the supplied value has effectively been written to the port, but not necessarily that the port still holds it by the time the response is received. 
+
+If the port retries failed writes, the write operation includes all retries, so the response may come up to `write_retry_count` × `write_retry_interval` later. Consumers that need a quicker answer should use the `timeout` argument.
 
 By default, the request is responded as soon as the write operation is complete, with no consideration for the value subsequently read back from the port. The optional `timeout` query argument enables a *confirmation* mechanism: when set to a non-zero value, the request is responded only after the port's *last read value* becomes equal to the supplied value, but no later than `timeout` seconds after the request has been received by the device. If the port's *last read value* is already equal to the supplied value by the time the write operation completes, the request is responded right away.
 
