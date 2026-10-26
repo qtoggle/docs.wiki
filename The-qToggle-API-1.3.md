@@ -1431,7 +1431,7 @@ Functions in this category must only be implemented by devices with support for 
 
  * `DEFAULT(v, d)`
  
-    Returns `v` if `v` is available and `d` otherwise. Technically equivalent to `IF(AVAILABLE(v), v, d)`.
+    Returns `v` if `v` is available and `d` otherwise.
 
  * `IGNCHG(v)`
  
