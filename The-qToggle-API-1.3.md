@@ -943,16 +943,18 @@ A *value expression* that belongs to an enabled port must be evaluated each time
 
 The device should keep a set of dependencies for each expression. These dependencies are obtained as follows:
  * for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
- * for a *port value* (and *self port value*), the value of the associated port
+ * for a *port value*, the value of the associated port
  * for a *port attribute*, the attributes of the associated port
  * for a *device attribute*, the attributes of the associated device
- * any other kind of expression has no dependency
+ * any other kind of expression, including a *self port value*, has no dependency
 
 A *port value* dependency is tied to that one specific port's value, while *port attribute* and *device attribute* dependencies are tied to *all* attributes of the associated port or device, not just the one named in the expression. Therefore, an expression depending on a port attribute will be evaluated whenever *any* of that port's attributes changes.
 
 A port value dependency must also be considered changed whenever any port attribute affecting value availability (such as `enabled` or `online`) transitions, in either direction. Since a disabled or offline port's value is unavailable (see Port Value Expressions), such a transition changes whether the port's value is available even when the underlying value itself is unchanged - both becoming available and becoming unavailable must trigger re-evaluation of any expression depending on that port's value, so that functions such as `AVAILABLE` and `DEFAULT` pick up the new state. The same applies when a port is removed while its value was available: since a removed port's value is also unavailable, expressions depending on it must be re-evaluated as well.
 
 The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by recursively traversing its arguments and reporting no dependencies instead.
+
+A *self port value* has no dependency, as if it were written as `IGNCHG($)`. This way, the value written by an expression never triggers the next evaluation of the same expression. To have an expression evaluated when the value of its own port changes, refer to the port by its identifier (e.g. `$gpio1` in an expression of port `gpio1`). This is a regular *port value* and has the usual dependency.
 
 Value expressions must also be evaluated immediately after being assigned to a port or right after the port is enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
@@ -1437,7 +1439,7 @@ Functions in this category must only be implemented by devices with support for 
  
     Simply returns value `v`, but ignores any value changes of `v` when it comes to triggering an expression evaluation.
     
-    This function practically disregards all expression dependencies resulting from parsing the argument expression `v`. It is particularly useful when assigning a port an expression that depends on itself but a change in that port's value should not trigger an expression evaluation.
+    This function practically disregards all expression dependencies resulting from parsing the argument expression `v`. It is useful when an expression needs the value of a port, but a change of that value should not trigger an evaluation. A *self port value* already behaves this way, without `IGNCHG`.
 
  * `RISING(v)`
  
@@ -1521,7 +1523,7 @@ The following expression represents the logically inverse value of port `gpio1`:
 
 The following expression implements a *flip-flop* on a port, controlled using `gpio1`; it will invert the value of the port each time `gpio1` becomes `true`:
 
-    IF($gpio1, NOT(IGNCHG($)), IGNCHG($))
+    IF($gpio1, NOT($), $)
 
 The following expression computes the double of the `adc0`, capping it at `1536`:
 
