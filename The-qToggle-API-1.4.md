@@ -154,6 +154,7 @@ The minor version is increased with each new version of this specification. A ne
 
  * A *self port value* (`$`) has no dependency, so a change of the port's own value no longer triggers an evaluation of its expression (see [Evaluation Triggers And Dependencies](#evaluation-triggers-and-dependencies)).
  * A read that results in an *unavailable* value is no longer recorded; the *last read value* is always the most recent successfully read value (see [Port Reading Process](#port-reading-process)).
+ * The `pending_value` field is no longer part of port records (see [`GET /ports`](#get-ports)); the *pending value* is internal to the device.
  * A restart leaves a port in the same state as disabling and enabling it: the *pending value* and the writing queue are no longer persisted (see [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)).
 
 
@@ -204,7 +205,7 @@ Devices should not allow parallel port reads; instead, for each port, a read loc
 
 The operation of writing a value to a port is rarely instantaneous; operations required to complete a port write are usually not atomic and may take a non-negligible amount of time. It is recommended that devices implement a writing queue, decoupling the writing process from the main (reading, evaluating) process.
 
-Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes. A *pending value* must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. For devices that implement a writing queue, the most recent value from queue should be treated as *pending value*. This value will simply be referred to as the port's *pending value* and is associated to the `pending_value` port attribute.
+Devices should not allow parallel port writes; instead, for each port, a write lock should be used to prevent concurrent writes. A *pending value* must be kept for each port, the one that's currently in the process of being written, but for which the process has not yet completed. For devices that implement a writing queue, the most recent value from queue should be treated as *pending value*. This value will simply be referred to as the port's *pending value*. It is internal to the device and is not exposed through the API.
 
 Devices must keep track of the last (successful, confirmed) written value for each port, along with the time when the write completed; this value is known as port's *last written value*.
 
@@ -2679,7 +2680,6 @@ This API function requires at least `viewonly` access level.
             "writable": boolean,
             "enabled": boolean,
             "value": any,
-            "pending_value": any,
             ...,
             "definitions": {
                 "<name>": {
@@ -2706,11 +2706,9 @@ This API function requires at least `viewonly` access level.
         ...
     ]
 
-Each record in the list represents a port. Each field in the record, with the exception of `value`, `pending_value` and `definitions`, represents an attribute name with its value. For more details on the meaning of these attributes, see [Standard Port Attributes](#standard-port-attributes).
+Each record in the list represents a port. Each field in the record, with the exception of `value` and `definitions`, represents an attribute name with its value. For more details on the meaning of these attributes, see [Standard Port Attributes](#standard-port-attributes).
 
 The special field `value` represents the *last read value* of the port. For disabled ports, or if the value is *unavailable*, the field `value` should be `null`.
-
-The special field `pending_value` represents the most recent *pending value* of the port, as described in [Port Writing Process](#port-writing-process). For disabled ports, or if there is no *pending value*, the field `pending_value` should be `null`.
 
 The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
 
@@ -2744,7 +2742,6 @@ Device's response:
             "writable": true,
             "enabled": true,
             "value": false,
-            "pending_value": true,
             "pull_up": true,
             "debounce": false,
             "definitions": {
@@ -2769,7 +2766,6 @@ Device's response:
             "writable": false,
             "enabled": true,
             "value": 1536,
-            "pending_value": null,
             "definitions": {}
         }
     ]
@@ -2994,7 +2990,6 @@ Device's response:
         "writable": true,
         "enabled": true,
         "value": false,
-        "pending_value": null,
         "definitions": {}
     }
 
