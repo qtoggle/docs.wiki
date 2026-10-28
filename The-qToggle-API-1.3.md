@@ -207,7 +207,7 @@ If a port has [`write_retry_count`](#write_retry_count) set above `0`, the devic
 
 During retries, the value stays the port's *pending value*, and the writing queue waits. The write is complete once the value is written, or once the last retry fails; consumers only see this final result. Disabling the port stops any retry in progress, and the write fails. Changes to the retry attributes take effect from the next attempt.
 
-The *pending value* and the *last written value* are both the value passed to the writing process, before applying `transform_write`, if set. Just like the *last read value*, they are expressed in the same terms as the values consumers read from and write to the port, so they can be compared with each other. The value that results from `transform_write`, and is actually written to the port, is internal to the port and must not be compared with any of them.
+The *pending value* and the *last written value* are taken before `transform_write` is applied, just as the *last read value* is taken after `transform_read`. So all three are in the same terms as the values consumers read from and write to the port, and can be compared with each other. The value that `transform_write` produces is the one actually written to the port. It is internal to the port and must not be compared with any of them.
 
 #### Last Value
 
