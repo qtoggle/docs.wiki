@@ -159,6 +159,7 @@ The minor version is increased with each new version of this specification. A ne
  * Expressions can refer to a port's *last read value* (`$port_id?`, `$?`) and *last written value* (`$port_id!`, `$!`), in addition to its *last value* (`$port_id`, `$`) (see [Port Value Expressions](#port-value-expressions)).
  * A dependency on a port's value is now stated to follow the value the expression refers to. For `$port_id`, that is the *last value*, so it also changes when a value starts being written or a write ends, not only when a read changes it (see [Evaluation Triggers And Dependencies](#evaluation-triggers-and-dependencies)).
  * The result of a value expression is written only when it differs from the previous result, as well as from the port's *last value*. A value set on the port by other means stays until the result changes (see [Evaluation Result](#evaluation-result)).
+ * A result that is not a finite number is *unavailable* (see [Data Types](#data-types)).
  * In transform expressions, `$` is the value being transformed. It is the only port value allowed there; the port's own identifier (`$port_id`) is no longer accepted (see [Transform Expressions](#transform-expressions)).
 
 
@@ -995,7 +996,7 @@ Transform expressions, represented by the `transform_read` and `transform_write`
 
 The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the result must be passed to the writing process of its port only if it differs both from the expression's *previous result* and from the port's *last value*. The *previous result* is the most recent available result of the expression, whether it was written or not. An *unavailable* result must never be written to the port; it is ignored and leaves the *previous result* unchanged.
+After evaluation of a value expression, the result must be passed to the writing process of its port only if it differs both from the expression's *previous result* and from the port's *last value*. Results are compared after being converted to the port's type. The *previous result* is the most recent available result of the expression, whether it was written or not. An *unavailable* result must never be written to the port; it is ignored and leaves the *previous result* unchanged.
 
 There is no *previous result* after the expression is changed, after the port is enabled and at device startup (see [Internal State](#internal-state)). The first evaluation after any of these is written if it differs from the port's *last value*.
 
@@ -1006,6 +1007,8 @@ A result whose write fails, including all its retries, is not written again unti
 #### Data Types
 
 When it comes to data types, conventions are similar to those of the C language: a boolean (logic) expression that needs to be interpreted as a number will have the values `0` or `1`, corresponding to the `false` and `true` truth values, respectively. When numeric expressions need to be interpreted as booleans, the value `0` is considered `false` while any other value is considered `true`. When performing bitwise operations on floating point numbers, they are automatically rounded to their integer part.
+
+A result that is not a finite number (e.g. infinity, or the result of subtracting infinity from infinity) is *unavailable*.
 
 #### Literal Value Expressions
 
