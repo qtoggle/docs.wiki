@@ -156,6 +156,10 @@ The minor version is increased with each new version of this specification. A ne
  * A read that results in an *unavailable* value is no longer recorded; the *last read value* is always the most recent successfully read value (see [Port Reading Process](#port-reading-process)).
  * The `pending_value` field is no longer part of port records (see [`GET /ports`](#get-ports)); the *pending value* is internal to the device.
  * A restart leaves a port in the same state as disabling and enabling it: the *pending value* and the writing queue are no longer persisted (see [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)).
+ * Expressions can refer to a port's *last read value* (`$port_id?`, `$?`) and *last written value* (`$port_id!`, `$!`), in addition to its *last value* (`$port_id`, `$`) (see [Port Value Expressions](#port-value-expressions)).
+ * A dependency on a port's value is now stated to follow the value the expression refers to. For `$port_id`, that is the *last value*, so it also changes when a value starts being written or a write ends, not only when a read changes it (see [Evaluation Triggers And Dependencies](#evaluation-triggers-and-dependencies)).
+ * The result of a value expression is written only when it differs from the previous result, as well as from the port's *last value*. A value set on the port by other means stays until the result changes (see [Evaluation Result](#evaluation-result)).
+ * In transform expressions, `$` is the value being transformed. It is the only port value allowed there; the port's own identifier (`$port_id`) is no longer accepted (see [Transform Expressions](#transform-expressions)).
 
 
 ## Definitions & Terminology
@@ -211,7 +215,7 @@ Devices must keep track of the last (successful, confirmed) written value for ea
 
 A write is successful only once the value has actually been written to the port, as far as the device can tell. A value that was only handed over for writing doesn't count.
 
-If a port has [`write_retry_count`](#write_retry_count) set above `0`, the device must retry its failed writes. After a failed write, the device waits [`write_retry_interval`](#write_retry_interval) milliseconds and writes the same value again, up to `write_retry_count` times. Retries take place after `transform_write`, so each attempt writes the value that resulted from it. Only errors that occur while writing to the port are retried; a value that becomes *unavailable* after `transform_write` is not.
+If a port has [`write_retry_count`](#write_retry_count) set above `0`, the device must retry its failed writes. After a failed write, the device waits [`write_retry_interval`](#write_retry_interval) milliseconds and writes the same value again, up to `write_retry_count` times. Retries take place after `transform_write`, so each attempt writes the value that resulted from it. Only errors that occur while writing to the port are retried. A value that becomes *unavailable* after `transform_write` is not written, and this is not a failed write, so it is not retried either.
 
 During retries, the value stays the port's *pending value*, and the writing queue waits. The write is complete once the value is written, or once the last retry fails; consumers only see this final result. Disabling the port stops any retry in progress, and the write fails. Disabling the port also drops the values waiting in the writing queue; they are never written. Changes to the retry attributes take effect from the next attempt.
 
@@ -751,6 +755,8 @@ It may be exposed by `writable` ports.
 
 Enforcing works against anything that changes the port by other means, and two controllers that enforce different values on the same port will keep overwriting each other. It should not be turned on for ports that report intermediate values on the way to the written one (e.g. a valve that opens slowly). Each enforced value is an extra write, so enforcing should only be turned on for ports where writing the same value twice has the same effect as writing it once. Enforcing can't keep a port at its value against a *fast revert* (see [Port Reading Process](#port-reading-process)).
 
+A value expression writes only when its result changes (see [Evaluation Result](#evaluation-result)). To keep a port with an expression at its *last written value*, turn on enforcing.
+
 This `boolean` attribute is modifiable.
 
 #### `history_interval`
@@ -783,15 +789,19 @@ Instead of supplying explicit values to a writable port, it can be configured to
 
 In addition to expressions used to compute the port value, called *value expressions*, the value can be altered before being actually written to the port, using an expression configured in the `transform_write` attribute. It can also be altered right after being read from the port, using the expression configured in the `transform_read` attribute. Using these two attributes called *transform expressions*, one can, for example, invert the logic value of a port, or apply a linear transformation to a numeric port. Ideally, the two transform expressions would be the inverse of each other. However this is not a constraint, as the user could configure two completely unrelated read and write transform expressions for a port.
 
+In a transform expression, the *self port value* (`$`) is the value being transformed, not the port's *last value*. In `transform_read`, it is the value just read from the port. In `transform_write`, it is the value about to be written to the port.
+
 If a port has both `expression` and `transform_write` attributes set, the value that is actually written to it will first be generated by `expression` and then passed through `transform_write`, just like any other value written to the port.
 
 ### Expressions And Sequences
 
-A port cannot have an expression and a sequence at the same time. If the port is executing a sequence when a request to change the `expression` attribute is received, the sequence must be cancelled. Using [`PATCH /ports/{id}/value`](#patch-portsidvalue) on a port configured to use an expression should have its normal behavior; the value will however be overwritten by the next expression evaluation. A call to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) on an expression-enabled port must be rejected. Transform expressions do not interfere with any of these API calls.
+A port cannot have an expression and a sequence at the same time. If the port is executing a sequence when a request to change the `expression` attribute is received, the sequence must be cancelled. Using [`PATCH /ports/{id}/value`](#patch-portsidvalue) on a port configured to use an expression should have its normal behavior. The value stays until the result of the expression changes (see [Evaluation Result](#evaluation-result)). A call to [`PATCH /ports/{id}/sequence`](#patch-portsidsequence) on an expression-enabled port must be rejected. Transform expressions do not interfere with any of these API calls.
 
 ### Internal State
 
 Some expressions require an internal state where they store details such as recent last few values or timing information. This state must not be persisted across device resets; instead, the state of port expressions must be reset when expression is changed or upon port disabling/enabling.
+
+The *previous result* of a value expression (see [Evaluation Result](#evaluation-result)) is part of this state.
 
 ### Syntax
 
@@ -800,6 +810,8 @@ All three expression attributes use the same syntax. The maximum length of an ex
     expression =
         literal |
         $port_id | $ |
+        $port_id? | $? |
+        $port_id! | $! |
         $port_id:attr_name | $:attr_name |
         @port_id | @ |
         #device_name:attr_name | #:attr_name |
@@ -810,6 +822,10 @@ In other words, an expression may be one of the following kinds:
  * literal value
  * port value represented by a port identifier preceded by a `$` sign
  * self port value, represented by a simple `$` sign, referring to the port to which it is assigned
+ * port read value, represented by a port identifier preceded by a `$` sign and followed by a `?` question mark
+ * self port read value, represented by `$?`, referring to the port to which it is assigned
+ * port written value, represented by a port identifier preceded by a `$` sign and followed by a `!` exclamation mark
+ * self port written value, represented by `$!`, referring to the port to which it is assigned
  * port attribute represented by a port identifier preceded by a `$` sign, followed by a `:` colon and an attribute name
  * self port attribute, represented by a simple `$` sign followed by a `:` colon and an attribute name, referring to the port to which it is assigned
  * port reference represented by a port identifier preceded by an `@` sign
@@ -817,8 +833,10 @@ In other words, an expression may be one of the following kinds:
  * device attribute represented by `#:attr_name`, where `attr_name` is the attribute name
  * a different specific device attribute represented by `#device_name:attr_name`, where `device_name` identifies the device and `attr_name` is the attribute name
  * function whose arguments are expressions themselves
+
+Port read values and port written values are forms of a port value. Self port read values and self port written values are forms of a self port value.
  
-Transform expressions may not contain port values, port references or any kind of attributes; they can only refer to the assigned port through a *self port value* expression. Some functions, such as time-dependent ones, may not be used with transform expressions; this limitation is stated in their description.
+Transform expressions may only refer to the value being transformed, through a plain `$`. They may not contain port references, attributes, or port values in any other form, including the port's own identifier (`$port_id`), `$?` and `$!`. Some functions, such as time-dependent ones, may not be used with transform expressions; this limitation is stated in their description.
 
 Expressions are *case-sensitive*. Any number of white space characters can be present anywhere around literal values, function names or port names.
 
@@ -923,7 +941,7 @@ This reason should be used when the given expression length exceeds maximum supp
 
 #### Transform Not Supported
 
-This reason should be used when the given expression is assigned to a port as a transform expression and it contains other dependencies than a *self port value*. Field `details` has the following format:
+This reason should be used when the given expression is assigned to a port as a transform expression and it contains anything other than literal values, functions and a plain `$`. Field `details` has the following format:
 
     "details": {
         "reason": "transform-not-supported",
@@ -950,18 +968,20 @@ A *value expression* that belongs to an enabled port must be evaluated each time
 
 The device should keep a set of dependencies for each expression. These dependencies are obtained as follows:
  * for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
- * for a *port value*, the value of the associated port
+ * for a *port value*, the value of the associated port that it refers to: its *last value* for `$port_id`, its *last read value* for `$port_id?` and its *last written value* for `$port_id!`
  * for a *port attribute*, the attributes of the associated port
  * for a *device attribute*, the attributes of the associated device
- * any other kind of expression, including a *self port value*, has no dependency
+ * any other kind of expression, including a *self port value* in any of its forms (`$`, `$?`, `$!`), has no dependency
 
 A *port value* dependency is tied to that one specific port's value, while *port attribute* and *device attribute* dependencies are tied to *all* attributes of the associated port or device, not just the one named in the expression. Therefore, an expression depending on a port attribute will be evaluated whenever *any* of that port's attributes changes.
+
+A *last value* dependency changes whenever the port's *last value* changes: when a value starts being written, when a write completes or fails, and when a read changes it. A *last read value* dependency changes when a read changes the *last read value*. A *last written value* dependency changes when a completed write changes the *last written value*.
 
 A port value dependency must also be considered changed whenever any port attribute affecting value availability (such as `enabled` or `online`) transitions, in either direction. Since a disabled or offline port's value is unavailable (see Port Value Expressions), such a transition changes whether the port's value is available even when the underlying value itself is unchanged - both becoming available and becoming unavailable must trigger re-evaluation of any expression depending on that port's value, so that functions such as `AVAILABLE` and `DEFAULT` pick up the new state. The same applies when a port is removed while its value was available: since a removed port's value is also unavailable, expressions depending on it must be re-evaluated as well.
 
 The special `IGNCHG` function is an exception to the above rules, disregarding any dependencies obtained by recursively traversing its arguments and reporting no dependencies instead.
 
-A *self port value* has no dependency, as if it were written as `IGNCHG($)`. This way, the value written by an expression never triggers the next evaluation of the same expression. To have an expression evaluated when the value of its own port changes, refer to the port by its identifier (e.g. `$gpio1` in an expression of port `gpio1`). This is a regular *port value* and has the usual dependency.
+A *self port value* has no dependency, in any of its forms, as if it were written as `IGNCHG($)`. This way, the value written by an expression never triggers the next evaluation of the same expression. To have an expression evaluated when the value of its own port changes, refer to the port by its identifier (e.g. `$gpio1`, `$gpio1?` or `$gpio1!` in an expression of port `gpio1`). This is a regular *port value* and has the usual dependency. Such an expression is also evaluated after its own writes. For example, `NOT($gpio1!)` on port `gpio1` keeps toggling the port.
 
 Value expressions must also be evaluated immediately after being assigned to a port or right after the port is enabled. Similarly, value expressions must be evaluated for each enabled port at device startup.
 
@@ -969,13 +989,19 @@ Some functions come with additional evaluation triggers, indicated by their desc
 
 When deciding the evaluation triggers of a function expression, the device must recursively traverse all function arguments and gather all found trigger conditions.
 
-Transform expressions, represented by the `transform_write` and `transform_read` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
+Transform expressions, represented by the `transform_read` and `transform_write` attributes, must be evaluated only when reading from and writing to the port, respectively. All port writes and reads must pass through `transform_write` and `transform_read`, respectively, if such an expression is set.
 
 #### Evaluation Result
 
 The rules by which the result of an expression is determined depend on the expression kind. Below are the expression kinds and the corresponding rules by which the result of the evaluation must be determined.
 
-After evaluation of a value expression, the resulted value must be passed to the writing process of its associated port, unless the evaluated value is equal to the port's *last value*. Moreover, an *unavailable* result must never be written to the port, but instead must be ignored.
+After evaluation of a value expression, the result must be passed to the writing process of its port only if it differs both from the expression's *previous result* and from the port's *last value*. The *previous result* is the most recent available result of the expression, whether it was written or not. An *unavailable* result must never be written to the port; it is ignored and leaves the *previous result* unchanged.
+
+There is no *previous result* after the expression is changed, after the port is enabled and at device startup (see [Internal State](#internal-state)). The first evaluation after any of these is written if it differs from the port's *last value*.
+
+So an expression writes only when its result changes. A value set on the port by other means, such as by hand or through the API, stays until the result changes. The result is not written again if the port ends up at a different value (e.g. a device that refuses the value, or limits it to a range). To keep a port at its value, use [`enforce_value`](#enforce_value).
+
+A result whose write fails, including all its retries, is not written again until the result changes. Ports whose writes may fail should use [`write_retry_count`](#write_retry_count).
 
 #### Data Types
 
@@ -1002,9 +1028,18 @@ If any argument of a function is *unavailable*, the function must be evaluated a
 
 #### Port Value Expressions
 
-The result of a port value expression is the *last value* known for that port when the expression is evaluated.
+The result of a port value expression is the value known for that port when the expression is evaluated:
+ * `$port_id` and `$` give the port's *last value*
+ * `$port_id?` and `$?` give the port's *last read value*
+ * `$port_id!` and `$!` give the port's *last written value*
 
-The evaluation of a disabled or inexistent port's value must be treated as an *unavailable* value. This restriction applies only to port *value* expressions; port *attribute* expressions (see [Port Attribute Expressions](#port-attribute-expressions)) remain evaluable on disabled ports.
+If the port has no such value, the result is *unavailable*. For example, a port that was never written has no *last written value*.
+
+On a writable port, the *last value* also includes values that are still being written and may never reach the port, such as the value of a write that fails. Expressions that must only react to what the port actually reports, such as counters or edge detection, should use `$port_id?`.
+
+In transform expressions, `$` is the value being transformed instead (see [Transform Expressions](#transform-expressions)).
+
+The value of a disabled, offline or inexistent port must be treated as *unavailable*, whichever of its values the expression refers to (`$port_id`, `$port_id?` or `$port_id!`). This applies only to port values. The attributes of a disabled or offline port remain available, while those of an inexistent port are *unavailable* (see [Port Attribute Expressions](#port-attribute-expressions)).
 
 On asynchronous implementations where the evaluation of an expression is not an atomic operation, given that port values may change during the evaluation process, a *snapshot* of the required port values should be considered at the moment when the expression evaluation starts and used throughout the evaluation process. This ensures a consistent expression result.
 
@@ -1020,7 +1055,7 @@ A port attribute expression associated to a string attribute will be evaluated t
 
 If the referenced port does not exist, or the attribute is not present on that port, the result must be *unavailable*.
 
-Unlike [port value expressions](#port-value-expressions), the *enabled* state of the referenced port has no effect on the result: a disabled port's attributes remain fully accessible to attribute expressions.
+Unlike [port value expressions](#port-value-expressions), the *enabled* and *online* states of the referenced port have no effect on the result: the attributes of a disabled or offline port remain fully accessible to attribute expressions.
 
 #### Device Attribute Expressions
 
