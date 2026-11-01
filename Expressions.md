@@ -71,7 +71,7 @@ Other uses of transform expressions include applying correction offsets or measu
 
 Following is a simple formal definition of an expression:
 
-    expression = literal|$|$port_id|function(expression, ...)
+    expression = literal|$|$port_id|$?|$port_id?|$!|$port_id!|function(expression, ...)
 
 Expressions are strings that may consist of _literal values_, _port references_ and _function calls_. Function arguments are themselves expressions.
 
@@ -92,6 +92,8 @@ Here are a few examples of valid literal values: `false`, `true`, `0`, `16`, `2.
 ### Port References
 
 An expression may refer to one or more ports. A port reference starts with a `$` dollar sign and is followed by the port id. For example, `$my_sensor.temperature` is a port reference to port `my_sensor.temperature`. The *self* port (the port to which expression is assigned), can be referenced by a simple `$` dollar sign without id.
+
+A port reference gives the port's *last value*: a value that is being written to it, or else the most recent of the values read from and written to it. Add a `?` question mark to get the last value read from the port instead (e.g. `$my_sensor?`), or a `!` exclamation mark to get the last value written to it (e.g. `$relay!`). For the self port, these are `$?` and `$!`. An expression is evaluated again whenever the value it refers to changes: the last value, the last read value or the last written value, respectively. References to the self port never trigger an evaluation. All these values are unavailable while the port is disabled or offline.
 
 ### Functions
 
