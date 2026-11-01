@@ -84,7 +84,7 @@ Ports, in qToggle, may have one of the following types: `number` and `boolean`. 
 ### Literal Values
 
 The following literal values are recognized:
- * numbers expressed in base 10, optionally preceded by a `-` minus sign; the `.` dot character is used as decimal separator
+ * numbers expressed in base 10, optionally preceded by a `-` minus sign; the `.` dot character is used as decimal separator, with digits on both sides of it; exponents (`1e3`), a `+` sign, digit separators (`1_000`), `inf` and `nan` are not accepted
  * boolean values `false` and `true`
 
 Here are a few examples of valid literal values: `false`, `true`, `0`, `16`, `2.0`, `-3.14`.
