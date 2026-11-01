@@ -129,7 +129,7 @@ See [expression validation](https://github.com/qtoggle/docs/wiki/The-qToggle-API
 
 Evaluation rules for transform expressions are as plain as possible: a transform-read expression will be evaluated each time the port value is read, while a transform-write expression will be evaluated whenever a port value is written to the port.
 
-Rules for evaluating value expressions are on the other hand a bit more complex. In a nutshell, a value expression will be evaluated whenever one of its referenced ports changes its value. Resulted value will be written to the port. There are, however, some particularities:
+Rules for evaluating value expressions are on the other hand a bit more complex. In a nutshell, a value expression will be evaluated whenever one of its referenced ports changes its value. The result is written to the port only when it differs both from the expression's previous result and from the port's current value. So a value set by other means, such as an API call or the hardware itself, stays until the expression's result changes. The previous result is forgotten when the expression changes, when the port is enabled and when the device starts. There are, however, some particularities:
  * If port owning the expression is disabled, evaluation will be skipped.
  * If any of the directly referenced ports is disabled or does not exist, evaluation will be skipped.
  * If resulted value is invalid, the previous port value will be kept.
