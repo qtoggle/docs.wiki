@@ -58,7 +58,7 @@ _Hub-level_ expressions are defined on a hub and may refer to ports from differe
 
 ### Transform Expressions
 
-Transform expressions are used to apply simple transformations to values read from or written to ports. A transform expression may only depend on the port to which it is applied. A _transform-read_ expression will alter the raw value read from the port before supplying it further, while a _transform-write_ expression will alter the value written to the port. A transform-read expression is set to a port using the [`transform_read`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#transform_read) attribute.
+Transform expressions are used to apply simple transformations to values read from or written to ports. A transform expression may only use `$`, which stands for the value being transformed. It can't refer to other ports, to the port's own id or to any attributes. A _transform-read_ expression will alter the raw value read from the port before supplying it further, while a _transform-write_ expression will alter the value written to the port. A transform-read expression is set to a port using the [`transform_read`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#transform_read) attribute.
 
 When setting a transform-write expression, you'll probably want to set its transform-read expression to the inverse formula. For example, if a functionality that is available on port `gpio1` is _active low_ (meaning that it's considered active when its value is `0` or `false`), you'll probably want to have the read value negated before being used by qToggle. The same applies when writing a value to the port. A transform-read expression is set to a port using the [`transform_write`](https://github.com/qtoggle/docs/wiki/The-qToggle-API-1.1#transform_write) attribute.
 
@@ -108,7 +108,7 @@ Devices will do a validation on received expressions as soon as new expressions 
 
 Besides checking the basic syntactic rules, devices will also check for circular dependencies involving expressions and ports. These could lead to evaluation loops and will therefore be rejected by device. An expression of a port can however depend on the port itself, without creating loops; in this case, the new value will in fact depend on the old value of that port.
 
-A device will also reject transform expressions that depend on other ports than the port itself.
+A device will also reject transform expressions that refer to anything other than `$`, including the port's own id.
 
 It is important to note that, as long as the port id is syntactically correct, any port id reference is considered valid inside an expression, even if the respective port does not (currently) exist. This allows defining an expression in the absence of certain ports. Expressions, even though valid, are ignored unless all referenced ports exist and yield valid values.
 
