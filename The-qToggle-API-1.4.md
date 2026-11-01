@@ -160,6 +160,7 @@ The minor version is increased with each new version of this specification. A ne
  * A dependency on a port's value is now stated to follow the value the expression refers to. For `$port_id`, that is the *last value*, so it also changes when a value starts being written or a write ends, not only when a read changes it (see [Evaluation Triggers And Dependencies](#evaluation-triggers-and-dependencies)).
  * The result of a value expression is written only when it differs from the previous result, as well as from the port's *last value*. A value set on the port by other means stays until the result changes (see [Evaluation Result](#evaluation-result)).
  * A result that is not a finite number is *unavailable* (see [Data Types](#data-types)).
+ * Expressions no longer have a fixed maximum length of `1024` characters; the maximum length depends on the device (see [Syntax](#syntax)).
  * In transform expressions, `$` is the value being transformed. It is the only port value allowed there; the port's own identifier (`$port_id`) is no longer accepted (see [Transform Expressions](#transform-expressions)).
 
 
@@ -712,7 +713,7 @@ This attribute represents the expression configured for this port.
 
 An empty value means no expression configured for the port. Only `writable` ports should expose this attribute. If this attribute is exposed by some ports, the device must advertise the `"expressions"` flag as well.
 
-This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
+This `string` attribute is modifiable. The maximum length of this attribute's value depends on the device (see [Too Long](#too-long)).
 
 #### `transform_write`
 
@@ -720,7 +721,7 @@ This attribute represents an expression used to transform the value right before
 
 An empty value means no writing transformation. This attribute should only be exposed by ports with `writable` set to `true`.
 
-This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
+This `string` attribute is modifiable. The maximum length of this attribute's value depends on the device (see [Too Long](#too-long)).
 
 #### `transform_read`
 
@@ -728,7 +729,7 @@ This attribute represents an expression used to transform the value right after 
 
 An empty value means no reading transformation.
 
-This `string` attribute is modifiable. The maximum length of this attribute's value is `1024`.
+This `string` attribute is modifiable. The maximum length of this attribute's value depends on the device (see [Too Long](#too-long)).
 
 #### `write_retry_count`
 
@@ -806,7 +807,7 @@ The *previous result* of a value expression (see [Evaluation Result](#evaluation
 
 ### Syntax
 
-All three expression attributes use the same syntax. The maximum length of an expression is imposed by the maximum length of a string value, which is `1024` characters. Expressions have the following simplified formal definition:
+All three expression attributes use the same syntax. The maximum length of an expression depends on the device; a longer expression is rejected (see [Too Long](#too-long)). Expressions have the following simplified formal definition:
 
     expression =
         literal |
@@ -1589,7 +1590,7 @@ In addition to the rules defined by the JSON format, the following general limit
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
  * the maximum length of a field name is `64` characters
- * the maximum length of a string value is `1024` characters
+ * the maximum length of a string value is `1024` characters, except for expressions, whose maximum length depends on the device
  * the maximum number of values in a list is `256`
  * the maximum number of fields in a record is `256`
  * the maximum length of a JSON-formatted message is `10240` bytes
