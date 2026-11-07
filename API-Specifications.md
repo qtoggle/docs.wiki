@@ -9,3 +9,4 @@
 ## Additional API Specifications
 
  * [[Master/Slave Operation 1.0]]
+ * [[Master/Slave Operation 1.1]]
