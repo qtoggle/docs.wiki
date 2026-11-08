@@ -150,7 +150,7 @@ The `online` attribute must be exposed by the master for every slave port, wheth
 
 The rules of the qToggle API for disabled ports and for [`expires`](The-qToggle-API-1.4#expires) apply on the slave, which reports the result through its own `online` attribute. The master must not apply the slave port's `expires` itself, except for permanently offline slave devices.
 
-A permanently offline slave device can't report changes while it is unreachable, so the last `online` value it reported may be outdated. For a port of such a device, the master must use the `expires` attribute reported by the slave port together with its own time of the last read of that port: the moment it last received a value for the port from the slave. If `expires` is greater than `0` and more than `expires` seconds have passed since then, the port value has expired. If the slave port doesn't expose `expires`, or exposes `0`, the value never expires.
+A permanently offline slave device can't report changes while it is unreachable, so the last `online` value it reported may be outdated. For a port of such a device, the master must use the `expires` attribute reported by the slave port together with its own time of the last read of that port: the moment it last received a value for the port from the slave, whether in an event or in a response, and even if the value didn't change. If `expires` is greater than `0` and more than `expires` seconds have passed since then, the port value has expired. If the slave port doesn't expose `expires`, or exposes `0`, the value never expires.
 
 This `boolean` attribute is not modifiable.
 
