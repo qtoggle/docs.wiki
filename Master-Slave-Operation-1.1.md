@@ -15,8 +15,6 @@
         - [`write_retry_interval`](#write_retry_interval)
         - [`enforce_value`](#enforce_value)
         - [`online`](#online)
-        - [`last_sync`](#last_sync)
-        - [`expires`](#expires)
         - [`provisioning`](#provisioning)
       - [Expressions](#expressions)
       - [Sequences](#sequences)
@@ -144,31 +142,17 @@ The `enforce_value` attribute must not be exposed by the master for slave ports,
 
 ##### `online`
 
-The `online` attribute must be exposed by master and must take into account the online status of the corresponding slave device. The value of the port attribute, as exposed by the master, must be:
+The `online` attribute must be exposed by the master for every slave port, whether or not the slave exposes it for that port. Its value, as exposed by the master, must be:
 
- * `false` for:
- 
-     * a disabled port
-     * a port whose value is expired
-     * a port whose value never expires but belongs to an offline slave device
+ * `false` for a port of an offline slave device, unless the device is [permanently offline](#permanently-offline-devices)
+ * `false` for a port of a permanently offline slave device whose value has expired, as described below
+ * the value reported by the slave port itself, or `true` if the slave port does not expose the `online` attribute, in any other case
 
- * the value reported by the slave port itself, or `true` if the port itself does not expose the `online` attribute, in any other case
- 
-##### `last_sync`
+The rules of the qToggle API for disabled ports and for [`expires`](The-qToggle-API-1.4#expires) apply on the slave, which reports the result through its own `online` attribute. The master must not apply the slave port's `expires` itself, except for permanently offline slave devices.
 
-The `last_sync` attribute must be exposed by master and represents the moment, expressed as seconds since Epoch, when the last value was received for the port; `0` should be used when this information is not available.
+A permanently offline slave device can't report changes while it is unreachable, so the last `online` value it reported may be outdated. For a port of such a device, the master must use the `expires` attribute reported by the slave port together with its own time of the last read of that port: the moment it last received a value for the port from the slave. If `expires` is greater than `0` and more than `expires` seconds have passed since then, the port value has expired. If the slave port doesn't expose `expires`, or exposes `0`, the value never expires.
 
-The master should not generate `port-update` events when `last_sync` changes, since the information can be deduced by the consumer from the `value-change` event.
-
-This `number` attribute is not modifiable.
-
-##### `expires`
-
-The `expires` attribute must be exposed by master and represents the number of seconds after which a port value is considered expired. The special `0` value signifies that the port value never expires, and should be used as a default by the master.
-
-The master must use `last_sync` in conjunction with `expires` to determine if a port value has expired or not. A port whose value has expired must have its `online` attribute set to `false`.
-
-This `number` attribute is modifiable. Valid values go from `0` to `2147483647`.
+This `boolean` attribute is not modifiable.
 
 ##### `provisioning`
 
@@ -252,7 +236,9 @@ The internal mechanisms of the master should treat inactive slaves just as if th
 
 The master should keep an internal *online* state for each of its registered slaves. It should continuously monitor its slaves and update the internal *online* state accordingly, triggering the corresponding events.
 
-For slaves with listening enabled, the master must use the listening mechanism to detect offline devices: a slave device not responding correctly to a listen request within the established listen timeout (plus a guard interval left to the implementation) is considered offline.
+A slave device is online when the master can reach it and has fetched its current device attributes and ports. A disabled slave device is always offline. A [permanently offline](#permanently-offline-devices) slave device is always offline as well.
+
+For slaves with listening enabled, the master must use the listening mechanism to detect offline devices: a slave device not responding correctly to a listen request within the established listen timeout (plus a guard interval left to the implementation) is considered offline. The master may require a number of consecutive failed listen requests (left to the implementation) before considering the device offline.
 
 For slaves with polling enabled, the master must use the [Device Polling](#device-polling) mechanism to detect offline devices: a slave device not responding correctly to a polling request within a timeout interval (left to the implementation) is considered offline. The master may require a number of consecutive failed polling requests (left to the implementation) before considering the device offline. Polling requests should not be retried as described in [Retrying API Calls](#retrying-api-calls), since that would delay the detection of offline devices.
 
@@ -336,7 +322,7 @@ A `slave-device-update` event is triggered by the master whenever:
  
 This event must however not be triggered when a slave device is renamed. Instead, the `slave-device-remove` event must be triggered for the device with the old name, followed by a `slave-device-add` event, with the new name.
 
-The master should also avoid triggering this event when `last_sync` is updated.
+The master should not trigger this event when only `last_seen` changes, since it changes with every communication with the slave device.
 
 This event has the same parameters as an element of the list returned by the [`GET /devices`](#get-devices) API function call.
 
@@ -385,7 +371,7 @@ This API function requires `admin` access level.
             "poll_interval": number,
             "listen_enabled": boolean,
             "online": boolean,
-            "last_sync": number,
+            "last_seen": number,
             "provisioning": string[]
             "attrs": {...}
          },
@@ -395,7 +381,7 @@ This API function requires `admin` access level.
 Each record in the list represents a slave device.
 
  * `online` represents the online state of the slave device (see [Offline Devices](#offline-devices))
- * `last_sync` represents the moment, expressed as seconds since Epoch, of the last successful communication with the slave device; if no communication has been done, this must be `0`
+ * `last_seen` represents the moment, expressed as seconds since Epoch, when the master last received a response from the slave device or a request from it; responses carrying errors sent by the slave device itself count, while connection failures and timeouts don't; if the slave device has never been seen, this must be `0`
  * `provisioning` - is a list of attribute names and other parameters that are marked for provisioning (see [Offline Devices Provisioning](#offline-device-provisioning))
  * `attrs` represents the cached slave device attributes, as returned by the `GET /device` API call
  * `admin_password_hash` represents the `sha256` lowercase hex digest of the device's admin password
@@ -434,7 +420,7 @@ Device's response:
             "poll_interval": 0,
             "listen_enabled": true,
             "online": true,
-            "last_sync": 1524599833,
+            "last_seen": 1524599833,
             "provisioning": ["frequency", "webhooks"],
             "attrs": {
                 "name": "kitchen_device",
@@ -479,7 +465,7 @@ Device's response:
             "poll_interval": 3600,
             "listen_enabled": false,
             "online": false,
-            "last_sync": 0,
+            "last_seen": 0,
             "provisioning": [],
             "attrs": {
                 "name": "garage_device",
@@ -525,7 +511,7 @@ This API function requires `admin` access level.
 
 The master must begin by removing all slave devices. Then, for each element in the list of devices, which is a dictionary with slave device parameters, the master must add the corresponding slave device, similarly to what a [`POST /devices`](#post-devices) API call would do.
 
-The master must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_sync`, `provisioning` and `attrs`; `enabled` field should be honored. However, any error when creating a slave device (including missing fields) must immediately stop the processing of the request and must result in a corresponding error response.
+The master must silently ignore any field in the dictionary that is not used when adding a device; these include at least: `online`, `last_seen`, `provisioning` and `attrs`; `enabled` field should be honored. However, any error when creating a slave device (including missing fields) must immediately stop the processing of the request and must result in a corresponding error response.
 
 Event generation should be suspended during the processing of this request. Instead, a `full-update` event should be generated at the end of the request, to inform consumers about the changes.
 
@@ -661,7 +647,7 @@ Device's response:
         "poll_interval": 0,
         "listen_enabled": true,
         "online": true,
-        "last_sync": 1524599833,
+        "last_seen": 1524599833,
         "attrs": {
             "name": "kitchen_device",
             "description": "Kitchen Device",
