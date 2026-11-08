@@ -165,6 +165,7 @@ The minor version is increased with each new version of this specification. A ne
  * Ports may expose the new [`expires`](#expires) attribute. A port whose *last read value* has expired is not online (see [`online`](#online)).
  * Ports may expose the new [`last_read`](#last_read) attribute, which gives the time of the last successful read.
  * No history records are added for offline ports (see [History](#history)).
+ * A webhook request succeeds with any `2xx` response status, not only `200`, and the response body is ignored (see [Webhooks](#webhooks)).
 
 
 ## Definitions & Terminology
@@ -2062,7 +2063,7 @@ The `Content-Type` header must be set to `application/json; charset=utf-8`. The 
         "params": any
     }
 
-The device must use the configured `timeout` parameter to determine how long to wait for a response from the consumer. The device must retry sending the webhook request in case of failures, according to the `retries` parameter. Failures are any timeouts, responses with statuses that are not 200 and other network errors. Setting the `retries` parameter to `0` disables the retry mechanism.
+The device must use the configured `timeout` parameter to determine how long to wait for a response from the consumer. The device must retry sending the webhook request in case of failures, according to the `retries` parameter. Failures are any timeouts, responses with statuses outside the `2xx` range and other network errors. The body of the consumer's response is ignored. Setting the `retries` parameter to `0` disables the retry mechanism.
 
 The request body may contain [JSON References](#json-references).
 
