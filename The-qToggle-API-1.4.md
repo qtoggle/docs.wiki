@@ -106,6 +106,7 @@
       - [`PUT /ports`](#put-ports)
       - [`PATCH /ports`](#patch-ports)
       - [`POST /ports`](#post-ports)
+      - [`GET /ports/{id}`](#get-portsid)
       - [`PATCH /ports/{id}`](#patch-portsid)
       - [`DELETE /ports/{id}`](#delete-portsid)
     - [Port Values](#port-values)
@@ -166,6 +167,7 @@ The minor version is increased with each new version of this specification. A ne
  * Ports may expose the new [`last_read`](#last_read) attribute, which gives the time of the last successful read.
  * No history records are added for offline ports (see [History](#history)).
  * A webhook request succeeds with any `2xx` response status, not only `200`, and the response body is ignored (see [Webhooks](#webhooks)).
+ * The new [`GET /ports/{id}`](#get-portsid) API function returns a single port.
 
 
 ## Definitions & Terminology
@@ -3057,6 +3059,51 @@ Device's response:
         "writable": true,
         "enabled": true,
         "value": false,
+        "definitions": {}
+    }
+
+#### `GET /ports/{id}`
+
+Returns a single port, along with its value and attributes. The port is described exactly as an element of the list returned by [`GET /ports`](#get-ports).
+
+This API function requires at least `viewonly` access level.
+
+**Path** has the following arguments:
+
+ * `id` specifies the identifier of the desired port
+
+**Response** has the same body as one element of the list returned by [`GET /ports`](#get-ports).
+
+**Particular status codes**:
+
+ * `404 Not Found` - `error` field values:
+    * `"no-such-port"` - a port with the given `id` does not exist
+
+**Example**:
+
+Consumer's request:
+
+    GET /ports/gpio0 HTTP/1.1
+    Host: device.example.com
+    Connection: close
+    Cache-Control: no-cache
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c3IiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwib3JpIjoiY29uc3VtZXIiLCJpc3MiOiJxVG9nZ2xlIn0.-Ckcvq_Gk6RsW3pa-diWWiqQ4za0MCNGCXvdio1MK5Y
+
+Device's response:
+
+    HTTP/1.1 200 OK
+    Connection: close
+    Content-Type: application/json; charset=utf-8
+    Content-Length: n
+
+    {
+        "id": "gpio0",
+        "display_name": "Lamp LED A",
+        "type": "boolean",
+        "writable": true,
+        "enabled": true,
+        "online": true,
+        "value": true,
         "definitions": {}
     }
 
