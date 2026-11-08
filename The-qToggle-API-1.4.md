@@ -162,6 +162,9 @@ The minor version is increased with each new version of this specification. A ne
  * A result that is not a finite number is *unavailable* (see [Data Types](#data-types)).
  * Expressions no longer have a fixed maximum length of `1024` characters; the maximum length depends on the device (see [Syntax](#syntax)).
  * In transform expressions, `$` is the value being transformed. It is the only port value allowed there; the port's own identifier (`$port_id`) is no longer accepted (see [Transform Expressions](#transform-expressions)).
+ * Ports may expose the new [`expires`](#expires) attribute. A port whose *last read value* has expired is not online (see [`online`](#online)).
+ * Ports may expose the new [`last_read`](#last_read) attribute, which gives the time of the last successful read.
+ * No history records are added for offline ports (see [History](#history)).
 
 
 ## Definitions & Terminology
@@ -196,6 +199,8 @@ All enabled ports should be read in a loop, continuously, with a sampling rate t
 Devices should offer ports a way to skip a read, when they have no new value to offer at that moment. Examples are ports that only learn their value when a remote party reports it, or ports that are polled less often than the reading loop runs. A skipped read is not a successful read: it leaves both the *last read value* and the time of the last read unchanged. Likewise, a read that results in an *unavailable* value is not a successful read: it leaves both the *last read value* and the time of the last read unchanged, and triggers no value-change event.
 
 If a port has never been read successfully, its *last read value* is *unavailable*. A *last read value* restored from persisted state (see [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)) counts as read, but not as a new read: the time of the last read must be restored along with it, and must not be set to the moment of the restore.
+
+Ports may expose the time of the last read through [`last_read`](#last_read). The [`expires`](#expires) attribute uses it to tell whether the *last read value* is still fresh.
 
 A port that reports its *last written value* as its read value (e.g. an *output-only* port) must report it as is, without applying `transform_read`, since the *last written value* is taken before applying `transform_write`.
 
@@ -697,9 +702,31 @@ This `boolean` attribute is not modifiable.
 
 This attribute may be exposed by any port to indicate if the port is currently online (available, connected) or not.
 
-A disabled port cannot be online.
+A disabled port cannot be online. A port whose *last read value* has expired cannot be online either (see [`expires`](#expires)).
 
 This `boolean` attribute is not modifiable.
+
+#### `expires`
+
+This attribute indicates for how long the *last read value* stays fresh, in seconds, counted from the time of the last successful read (see [Port Reading Process](#port-reading-process)). The value `0` means the value never expires and is the default.
+
+When `expires` is greater than `0`, the value has expired once more than `expires` seconds have passed since the last read. A port that has never been read successfully has an expired value. Since the time of the last read is restored after a restart, a port whose restored value is too old starts with an expired value.
+
+If the port exposes [`online`](#online), `online` must be `false` while the value has expired. When expiry changes `online`, the device must trigger a [`port-update`](#port-update) event, like for any other change of `online`. The `expires` attribute has no effect on whether `online` is exposed.
+
+It should be exposed by ports whose reads may stop succeeding (e.g. polled ports, or ports that learn their value from a remote party). It should not be exposed by ports that are read successfully every time, such as [Virtual Ports](#virtual-ports), since their value would never expire.
+
+This `number` attribute is modifiable. Valid values range from `0` to `2147483647`.
+
+#### `last_read`
+
+This attribute indicates the time of the last successful read (see [Port Reading Process](#port-reading-process)), in seconds since Epoch. The value `0` means the port has never been read successfully.
+
+The device should not trigger a [`port-update`](#port-update) event when only this attribute changes, since it changes with every successful read.
+
+It should be exposed by ports that expose [`expires`](#expires), and not by ports that are read successfully every time, such as [Virtual Ports](#virtual-ports).
+
+This `number` attribute is not modifiable.
 
 #### `internal`
 
@@ -971,7 +998,7 @@ A *value expression* that belongs to an enabled port must be evaluated each time
 The device should keep a set of dependencies for each expression. These dependencies are obtained as follows:
  * for a *function* expression, by recursively parsing its arguments and gathering all dependencies of its argument expressions
  * for a *port value*, the value of the associated port that it refers to: its *last value* for `$port_id`, its *last read value* for `$port_id?` and its *last written value* for `$port_id!`
- * for a *port attribute*, the attributes of the associated port
+ * for a *port attribute*, the attributes of the associated port, except for [`last_read`](#last_read), which changes with every successful read and must not trigger an evaluation by itself
  * for a *device attribute*, the attributes of the associated device
  * any other kind of expression, including a *self port value* in any of its forms (`$`, `$?`, `$!`), has no dependency
 
@@ -2228,7 +2255,7 @@ Devices that expose the `"history"` flag must fully implement the history attrib
 
 For each port that has history enabled (attribute `history_interval` is not `0`), a device with history support must sample the port value according to its `history_interval` and save it, along with the current timestamp (with milliseconds precision) to a persisted storage.
 
-The device should skip adding a history record for port values that are *unavailable* when sampled. It should also skip adding history records for disabled ports.
+The device should skip adding a history record for port values that are *unavailable* when sampled. It should also skip adding history records for disabled or offline ports.
 
 For each port with limited history retention (attribute `history_retention` is greater than `0`), a device with history support must clean up history records with timestamps older than current time minus indicated retention. It is up to the implementation to decide how often the cleanup process is done.
 
