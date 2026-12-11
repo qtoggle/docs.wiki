@@ -198,6 +198,8 @@ There are three ways in which the master can be notified about slave events:
 
 Regardless of the way events reach the master, they must be treated as any other locally generated event, with the except of a slave generated `device-update` event, which must be translated into a `slave-device-update` event.
 
+When a slave port is removed, the master must keep the data it holds for the port, such as its master-side attributes (`tag`, `expression`, `history_interval`, `history_retention`) and its history, unless the removal is permanent. A slave `port-remove` event tells this through its `permanent` parameter. A port that goes missing when the master polls the slave, or that is removed because the slave is disabled, is not removed permanently. Removing the slave device removes its ports permanently. The `port-remove` events that the master triggers for slave ports must carry the same `permanent` value.
+
 For slave devices that support listening, when the `listen` slave parameter is `true`, the master must use a listening client to get informed of the slave events. When the `poll_interval` slave parameter is greater than `0`, the master must use a polling client to get informed of the slave events.
 
 The master device must cache slave device and port attributes, so that these details are available even when a slave is offline.

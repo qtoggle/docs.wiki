@@ -168,6 +168,7 @@ The minor version is increased with each new version of this specification. A ne
  * No history records are added for offline ports (see [History](#history)).
  * A webhook request succeeds with any `2xx` response status, not only `200`, and the response body is ignored (see [Webhooks](#webhooks)).
  * The new [`GET /ports/{id}`](#get-portsid) API function returns a single port.
+ * The [`port-remove`](#port-remove) event has a new optional `permanent` parameter, which tells whether the port is removed for good. A device should not trigger `port-remove` events when it shuts down or restarts.
 
 
 ## Definitions & Terminology
@@ -1976,8 +1977,16 @@ A `port-remove` event is triggered when a port is removed from the device.
 This event has the following parameters:
 
     {
-        "id": string
+        "id": string,
+        "permanent": boolean
     }
+
+ * `id` represents the identifier of the removed port
+ * `permanent` tells whether the port is removed for good; it is optional and defaults to `false`
+
+A port that is not removed permanently may be added back later, with the same identifier. This happens, for example, when the part of the device that provides the port is temporarily disabled. Consumers should keep any data they associate with such a port, so that it applies again once the port is back. When `permanent` is `true`, consumers may discard that data.
+
+A device should not trigger `port-remove` events when it shuts down or restarts.
 
 This event type requires at least `viewonly` access level.
 
