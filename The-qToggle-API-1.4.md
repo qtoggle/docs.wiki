@@ -529,7 +529,7 @@ This `string` attribute is not modifiable.
 
 This attribute could be exposed by Wi-Fi-enabled devices and represents an indication of the current Wi-Fi signal strength.
 
-Values range from `0` (weak) to `3` (excellent). Value `-1` could be used if there's no Wi-Fi connection.
+Values range from `0` (weak) to `3` (excellent). If there's no Wi-Fi connection, the value of this attribute is `-1`.
 
 This `number` attribute is not modifiable.
 
