@@ -431,6 +431,8 @@ This `string` attribute is modifiable.
 
 This attribute could be exposed by devices that allow manual IP configuration and represents the manual device IP address. An empty string value indicates use of automatic IP configuration (DHCP). The format used is `X.X.X.X`.
 
+The manual IP attributes work together. The device uses a manual address only when both `ip_address` and `ip_netmask` are set; otherwise, it gets its address from DHCP. `ip_gateway` applies only to a manual address. `ip_dns` may be set on its own, giving a manual DNS server next to an address from DHCP. With a manual address there is no DHCP to give a DNS server, so the consumer should set `ip_dns` as well.
+
 Upon changing this attribute, the device should reestablish the network connection using the new configuration. The consumer may assume that the `reconnect` field of this attribute is always `true`.
 
 This `string` attribute is modifiable.
@@ -455,7 +457,7 @@ This `number` attribute is modifiable.
 
 This attribute represents the current network mask length. It's a number between `0` and `31`.
 
-If there's no current IP connection, the value of this attribute is an empty string.
+If there's no current IP connection, the value of this attribute is `0`.
 
 This `number` attribute is not modifiable.
 
