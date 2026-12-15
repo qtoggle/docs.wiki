@@ -130,15 +130,25 @@ The `history_retention` attribute must be handled separately, on master, as desc
 
 ##### `write_retry_count`
 
-The `write_retry_count` attribute must not be exposed by the master for slave ports, and the master must not retry writes to slave ports itself. Otherwise a write could be retried by both the master and the slave. The slave applies its own setting, which can be changed through [API Call Forwarding](#api-call-forwarding).
+Who retries failed writes to a slave port depends on whether the slave exposes `write_retry_count` for that port.
+
+If the slave exposes it, the master must expose the slave's attribute like any other slave port attribute, and must not retry writes to the port itself. Changes go to the slave, and are provisioned while the slave is offline (see [Offline Devices Provisioning](#offline-devices-provisioning)). Only the slave retries, close to the port.
+
+If the slave doesn't expose it, the master may expose `write_retry_count` for the port as its own attribute, kept on the master. The master then retries failed writes to the port itself, as described in [Port Writing Process](The-qToggle-API-1.4#port-writing-process). A write fails when the slave answers the write with an error, or doesn't answer in time. These are write retries, not [API call retries](#retrying-api-calls): they follow the port's settings, and they also retry a write that timed out. A value written while the slave is offline is provisioned, not written, so it is never retried.
+
+When a slave starts exposing the attribute for a port (e.g. after an update), the master must send its own value to the slave, unless it's the default (`0`), and must use the slave's attribute from then on. When a slave stops exposing it, the master goes back to its own attribute, starting from the default.
+
+When the slave retries writes, a write takes up to `write_retry_count` × `write_retry_interval` longer. The master must wait for the slave's response at least that much longer than it would otherwise.
 
 ##### `write_retry_interval`
 
-The `write_retry_interval` attribute must not be exposed by the master for slave ports, for the same reason as [`write_retry_count`](#write_retry_count).
+This attribute follows [`write_retry_count`](#write_retry_count). The master passes the slave's attribute through when the slave exposes `write_retry_count`. Otherwise it keeps its own.
 
 ##### `enforce_value`
 
-The `enforce_value` attribute must not be exposed by the master for slave ports, and the master must not enforce values of slave ports itself. The slave applies its own setting, which can be changed through [API Call Forwarding](#api-call-forwarding).
+Who enforces the value of a slave port depends on whether the slave exposes `enforce_value` for that port. It works the same way as [`write_retry_count`](#write_retry_count): the slave's attribute is passed through when the slave has it, and a master value is sent to the slave when the slave starts exposing it.
+
+If the slave doesn't expose it, the master may expose `enforce_value` as its own attribute, and enforce the value itself, based on the values it reads from the slave (see [Port Reading Process](The-qToggle-API-1.4#port-reading-process)). The master learns about changes later than the slave would, through polling or events. It can't enforce anything while the slave is offline.
 
 ##### `online`
 
