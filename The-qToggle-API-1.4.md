@@ -12,6 +12,7 @@
       - [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)
       - [Virtual Ports](#virtual-ports)
     - [Attributes](#attributes)
+    - [Groups and Order](#groups-and-order)
     - [Reserved Identifiers](#reserved-identifiers)
   - [Standard Device Attributes](#standard-device-attributes)
     - [Common Device Attributes](#common-device-attributes)
@@ -169,6 +170,7 @@ The minor version is increased with each new version of this specification. A ne
  * A webhook request succeeds with any `2xx` response status, not only `200`, and the response body is ignored (see [Webhooks](#webhooks)).
  * The new [`GET /ports/{id}`](#get-portsid) API function returns a single port.
  * The [`port-remove`](#port-remove) event has a new optional `permanent` parameter, which tells whether the port is removed for good. A device should not trigger `port-remove` events when it shuts down or restarts.
+ * Attribute definitions have the new optional `group` and `order` fields, which tell consumers how to group and order attributes. Standard attributes have a documented group and order (see [Groups and Order](#groups-and-order)).
 
 
 ## Definitions & Terminology
@@ -301,6 +303,94 @@ An attribute has the following fields:
      * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
  * `pattern` is an optional `string` field specific to attributes of type `string` and, if present, restricts valid values to those that match the respective regular expression pattern.
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the consumer should expect the device to disconnect and reconnect shortly after updating this attribute.
+ * `group` is an optional `string` field that names the group of the attribute, such as `"Network"`, so that consumers can show related attributes together. The maximum length of this field's value is `64`. See [Groups and Order](#groups-and-order).
+ * `order` is an optional `number` field that tells where consumers should show the attribute; lower values come first. See [Groups and Order](#groups-and-order).
+
+### Groups and Order
+
+Consumers may show attributes in groups, for example as sections of a form in a user interface. The `group` and `order` fields of attribute definitions support this.
+
+The `group` field holds the name of the group, in a form fit for showing to users, such as `"Network"` or `"Some Other Settings"`. Attributes with the same group belong together.
+
+The `order` field tells where an attribute goes. Consumers should place attributes and groups as follows:
+
+ * a group goes where the lowest `order` among its attributes places it; groups whose attributes have no `order` go after the other groups
+ * inside a group, attributes go in increasing `order`; attributes with no `order` go after the others
+
+How consumers break ties, and where they show attributes that have no group, is up to them.
+
+Standard attributes have the group and the order given by the tables below. Since their definitions are implicit, devices don't need to supply these fields for them. As with any other part of a standard attribute's definition, a device may override them, for example to move a standard attribute to another group.
+
+Additional attributes may use any group, including the groups of standard attributes. Their `order` places them among the standard attributes of that group, or places a new group among the standard groups. To leave room for this, each group of standard attributes uses its own range of `order` values, with gaps between attributes.
+
+#### Standard Device Attribute Groups
+
+| Group | Attribute | Order |
+|---|---|---|
+| General | `name` | 100 |
+| General | `display_name` | 110 |
+| General | `version` | 120 |
+| General | `firmware_auto_update` | 130 |
+| General | `api_version` | 140 |
+| General | `vendor` | 150 |
+| Security | `admin_password` | 200 |
+| Security | `normal_password` | 210 |
+| Security | `viewonly_password` | 220 |
+| Time | `date` | 300 |
+| Time | `timezone` | 310 |
+| Time | `uptime` | 320 |
+| Network | `ip_address` | 400 |
+| Network | `ip_netmask` | 410 |
+| Network | `ip_gateway` | 420 |
+| Network | `ip_dns` | 430 |
+| Network | `ip_address_current` | 440 |
+| Network | `ip_netmask_current` | 450 |
+| Network | `ip_gateway_current` | 460 |
+| Network | `ip_dns_current` | 470 |
+| Network | `wifi_ssid` | 480 |
+| Network | `wifi_key` | 490 |
+| Network | `wifi_bssid` | 500 |
+| Network | `wifi_bssid_current` | 510 |
+| Network | `wifi_signal_strength` | 520 |
+| System | `cpu_usage` | 600 |
+| System | `mem_usage` | 610 |
+| System | `storage_usage` | 620 |
+| System | `temperature` | 630 |
+| System | `battery_level` | 640 |
+| System | `low_battery` | 650 |
+| Advanced | `flags` | 700 |
+| Advanced | `config_name` | 710 |
+| Advanced | `virtual_ports` | 720 |
+
+#### Standard Port Attribute Groups
+
+| Group | Attribute | Order |
+|---|---|---|
+| General | `id` | 100 |
+| General | `enabled` | 110 |
+| General | `online` | 120 |
+| General | `last_read` | 130 |
+| General | `expires` | 140 |
+| Details | `type` | 200 |
+| Details | `display_name` | 210 |
+| Details | `unit` | 220 |
+| Details | `tag` | 230 |
+| Details | `writable` | 240 |
+| Details | `virtual` | 250 |
+| Details | `internal` | 260 |
+| Limits | `min` | 300 |
+| Limits | `max` | 310 |
+| Limits | `integer` | 320 |
+| Limits | `step` | 330 |
+| Limits | `choices` | 340 |
+| Expressions | `expression` | 400 |
+| Expressions | `transform_write` | 410 |
+| Expressions | `transform_read` | 420 |
+| Writing | `write_retry_count` | 500 |
+| Writing | `write_retry_interval` | 510 |
+| Writing | `enforce_value` | 520 |
+| History | `history_interval` | 600 |
+| History | `history_retention` | 610 |
 
 ### Reserved Identifiers
 
@@ -2314,7 +2404,9 @@ This API function requires `admin` access level.
                         "display_name": string
                     },
                     ...
-                ]
+                ],
+                "group": string,
+                "order": number
             },
             ...
         }
@@ -2322,7 +2414,7 @@ This API function requires `admin` access level.
 
 Each field in the response represents an attribute with its associated value. For more details on the meaning of these attributes, see [Standard Device Attributes](#standard-device-attributes).
 
-An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
+An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step`, `choices`, `group` and `order` are optional; for their meaning, see [Attributes](#attributes).
 
 Definitions for [Common Device Attributes](#common-device-attributes) should not be included in the response, since their definitions are imposed by this document.
 
@@ -2373,7 +2465,9 @@ Device's response:
                     {
                         "value": 80
                     }
-                ]
+                ],
+                "group": "System",
+                "order": 660
             },
             "sleep_timeout": {
                 "display_name": "Sleep Timeout",
@@ -2383,7 +2477,9 @@ Device's response:
                 "unit": "seconds",
                 "min": 1,
                 "max": 3600,
-                "integer": true
+                "integer": true,
+                "group": "Power Saving",
+                "order": 800
             }
         }
     }
@@ -2778,7 +2874,9 @@ This API function requires at least `viewonly` access level.
                             "display_name": string
                         },
                         ...
-                    ]
+                    ],
+                    "group": string,
+                    "order": number
                 },
                 ...
             }
@@ -2790,7 +2888,7 @@ Each record in the list represents a port. Each field in the record, with the ex
 
 The special field `value` represents the *last read value* of the port. For disabled ports, or if the value is *unavailable*, the field `value` should be `null`.
 
-The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step` and `choices` are optional; for their meaning, see [Attributes](#attributes).
+The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step`, `choices`, `group` and `order` are optional; for their meaning, see [Attributes](#attributes).
 
 Definitions for [Common Port Attributes](#common-port-attributes) should not be included in the response, since their definitions are imposed by this document.
 
@@ -2829,13 +2927,17 @@ Device's response:
                     "display_name": "Pull-up",
                     "description": "Controls the pull-up resistor",
                     "type": "boolean",
-                    "modifiable": true
+                    "modifiable": true,
+                    "group": "Input",
+                    "order": 700
                 },
                 "debounce": {
                     "display_name": "Debounce Filter",
                     "description": "Enables the debounce filter",
                     "type": "boolean",
-                    "modifiable": true
+                    "modifiable": true,
+                    "group": "Input",
+                    "order": 710
                 }
             }
         },
