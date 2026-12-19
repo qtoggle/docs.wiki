@@ -172,6 +172,7 @@ The minor version is increased with each new version of this specification. A ne
  * The [`port-remove`](#port-remove) event has a new optional `permanent` parameter, which tells whether the port is removed for good. A device should not trigger `port-remove` events when it shuts down or restarts.
  * Attribute definitions have the new optional `group` and `order` fields, which tell consumers how to group and order attributes. Standard attributes have a documented group and order (see [Groups and Order](#groups-and-order)).
  * Session ids, given in the `Session-Id` header, may also contain dashes (see [Headers](#headers)).
+ * Port ids may be up to `256` characters long, instead of `64` (see [`id`](#id)).
 
 
 ## Definitions & Terminology
@@ -702,9 +703,11 @@ These are attributes that must be exposed by all ports.
 
 This is an identifier that is unique per qToggle device and represents in a way the name of the port.
 
-The general field name [restrictions](#limits-and-restrictions) apply to this attribute.
+The general field name [restrictions](#limits-and-restrictions) apply to this attribute, except for its maximum length, which is `256`. A port id can be validated with the following regular expression:
 
-This `string` attribute is not modifiable. The maximum length of this attribute's value is `64`.
+    ^[_a-zA-Z][a-zA-Z0-9_.-]{0,255}$
+
+This `string` attribute is not modifiable. The maximum length of this attribute's value is `256`.
 
 #### `display_name`
 
