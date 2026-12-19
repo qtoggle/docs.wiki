@@ -328,69 +328,69 @@ Additional attributes may use any group, including the groups of standard attrib
 | Group | Attribute | Order |
 |---|---|---|
 | General | `name` | 100 |
-| General | `display_name` | 110 |
-| General | `version` | 120 |
-| General | `firmware_auto_update` | 130 |
-| General | `api_version` | 140 |
-| General | `vendor` | 150 |
+|  | `display_name` | 110 |
+|  | `version` | 120 |
+|  | `firmware_auto_update` | 130 |
+|  | `api_version` | 140 |
+|  | `vendor` | 150 |
 | Security | `admin_password` | 200 |
-| Security | `normal_password` | 210 |
-| Security | `viewonly_password` | 220 |
+|  | `normal_password` | 210 |
+|  | `viewonly_password` | 220 |
 | Time | `date` | 300 |
-| Time | `timezone` | 310 |
-| Time | `uptime` | 320 |
+|  | `timezone` | 310 |
+|  | `uptime` | 320 |
 | Network | `ip_address` | 400 |
-| Network | `ip_netmask` | 410 |
-| Network | `ip_gateway` | 420 |
-| Network | `ip_dns` | 430 |
-| Network | `ip_address_current` | 440 |
-| Network | `ip_netmask_current` | 450 |
-| Network | `ip_gateway_current` | 460 |
-| Network | `ip_dns_current` | 470 |
-| Network | `wifi_ssid` | 480 |
-| Network | `wifi_key` | 490 |
-| Network | `wifi_bssid` | 500 |
-| Network | `wifi_bssid_current` | 510 |
-| Network | `wifi_signal_strength` | 520 |
+|  | `ip_netmask` | 410 |
+|  | `ip_gateway` | 420 |
+|  | `ip_dns` | 430 |
+|  | `ip_address_current` | 440 |
+|  | `ip_netmask_current` | 450 |
+|  | `ip_gateway_current` | 460 |
+|  | `ip_dns_current` | 470 |
+|  | `wifi_ssid` | 480 |
+|  | `wifi_key` | 490 |
+|  | `wifi_bssid` | 500 |
+|  | `wifi_bssid_current` | 510 |
+|  | `wifi_signal_strength` | 520 |
 | System | `cpu_usage` | 600 |
-| System | `mem_usage` | 610 |
-| System | `storage_usage` | 620 |
-| System | `temperature` | 630 |
-| System | `battery_level` | 640 |
-| System | `low_battery` | 650 |
+|  | `mem_usage` | 610 |
+|  | `storage_usage` | 620 |
+|  | `temperature` | 630 |
+|  | `battery_level` | 640 |
+|  | `low_battery` | 650 |
 | Advanced | `flags` | 700 |
-| Advanced | `config_name` | 710 |
-| Advanced | `virtual_ports` | 720 |
+|  | `config_name` | 710 |
+|  | `virtual_ports` | 720 |
 
 #### Standard Port Attribute Groups
 
 | Group | Attribute | Order |
 |---|---|---|
 | General | `id` | 100 |
-| General | `enabled` | 110 |
-| General | `online` | 120 |
-| General | `last_read` | 130 |
-| General | `expires` | 140 |
+|  | `enabled` | 110 |
+|  | `online` | 120 |
+|  | `last_read` | 130 |
+|  | `expires` | 140 |
 | Details | `type` | 200 |
-| Details | `display_name` | 210 |
-| Details | `unit` | 220 |
-| Details | `tag` | 230 |
-| Details | `writable` | 240 |
-| Details | `virtual` | 250 |
-| Details | `internal` | 260 |
+|  | `display_name` | 210 |
+|  | `unit` | 220 |
+|  | `tag` | 230 |
+|  | `writable` | 240 |
+|  | `virtual` | 250 |
+|  | `internal` | 260 |
 | Limits | `min` | 300 |
-| Limits | `max` | 310 |
-| Limits | `integer` | 320 |
-| Limits | `step` | 330 |
-| Limits | `choices` | 340 |
+|  | `max` | 310 |
+|  | `integer` | 320 |
+|  | `step` | 330 |
+|  | `choices` | 340 |
 | Expressions | `expression` | 400 |
-| Expressions | `transform_write` | 410 |
-| Expressions | `transform_read` | 420 |
+|  | `transform_write` | 410 |
+|  | `transform_read` | 420 |
 | Writing | `write_retry_count` | 500 |
-| Writing | `write_retry_interval` | 510 |
-| Writing | `enforce_value` | 520 |
+|  | `write_retry_interval` | 510 |
+|  | `enforce_value` | 520 |
 | History | `history_interval` | 600 |
-| History | `history_retention` | 610 |
+|  | `history_retention` | 610 |
 
 ### Reserved Identifiers
 
