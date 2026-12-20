@@ -171,7 +171,7 @@ The minor version is increased with each new version of this specification. A ne
  * The new [`GET /ports/{id}`](#get-portsid) API function returns a single port.
  * The [`port-remove`](#port-remove) event has a new optional `permanent` parameter, which tells whether the port is removed for good. A device should not trigger `port-remove` events when it shuts down or restarts.
  * Attribute definitions have the new optional `group` and `order` fields, which tell consumers how to group and order attributes. Standard attributes have a documented group and order (see [Groups and Order](#groups-and-order)).
- * Session ids, given in the `Session-Id` header, may also contain dashes (see [Headers](#headers)).
+ * Session ids, given in the `Session-Id` header, may also contain dashes and may be up to `64` characters long, instead of `32` (see [Headers](#headers)).
  * Port ids may be up to `256` characters long, instead of `64` (see [`id`](#id)).
 
 
@@ -1846,7 +1846,7 @@ The following standard HTTP headers are employed in a device - consumer exchange
 
 **`Authorization: Bearer <token>`** used by any HTTP message to supply authorization data (see [Authentication](#authentication))
 
-**`Session-Id: <id>`** used by an HTTP message to indicate a particular session between device and consumer. The session id is chosen by the consumer and must be a string of at most `32` characters, containing only letters, digits and dashes. The header is optional, unless otherwise stated. The recommended way of building such an id is to start with a consumer-specific text and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of the generated session id values.
+**`Session-Id: <id>`** used by an HTTP message to indicate a particular session between device and consumer. The session id is chosen by the consumer and must be a string of at most `64` characters, containing only letters, digits and dashes. The header is optional, unless otherwise stated. The recommended way of building such an id is to start with a consumer-specific text and append a part of the hexadecimal digest of a hash function, such as *sha256*, applied to the timestamp of the creation. This ensures theoretical uniqueness of the generated session id values.
 
 Other standard headers may be present and will have their normal effect on the HTTP protocol, but they shouldn't affect the execution of the API call in any way.
 
