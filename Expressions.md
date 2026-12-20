@@ -93,7 +93,7 @@ Here are a few examples of valid literal values: `false`, `true`, `0`, `16`, `2.
 
 An expression may refer to one or more ports. A port reference starts with a `$` dollar sign and is followed by the port id. For example, `$my_sensor.temperature` is a port reference to port `my_sensor.temperature`. The *self* port (the port to which expression is assigned), can be referenced by a simple `$` dollar sign without id.
 
-A port reference gives the port's *last value*: a value that is being written to it, or else the most recent of the values read from and written to it. Add a `?` question mark to get the last value read from the port instead (e.g. `$my_sensor?`), or a `!` exclamation mark to get the last value written to it (e.g. `$relay!`). For the self port, these are `$?` and `$!`. An expression is evaluated again whenever the value it refers to changes: the last value, the last read value or the last written value, respectively. References to the self port never trigger an evaluation. All these values are unavailable while the port is disabled or offline.
+A port reference gives the port's *last value*: a value that is being written to it, or else the most recent of the values read from and written to it. Add a `?` question mark to get the last value read from the port instead (e.g. `$my_sensor?`), or a `!` exclamation mark to get the last value written to it (e.g. `$relay!`). For the self port, these are `$?` and `$!`. An expression is evaluated again whenever the value it refers to changes: the last value, the last read value or the last written value, respectively. The self port references `$`, `$?` and `$!` never trigger an evaluation. A reference to the port's own id, such as `$my_port` in an expression of port `my_port`, gives the same value as `$`, but it works like any other port reference: each change of the port's value triggers an evaluation, including a change made by the expression itself. All these values are unavailable while the port is disabled or offline.
 
 ### Functions
 
@@ -108,7 +108,7 @@ Here are a few examples of function calls: `ADD($vport1, 2.5)`, `IF(GT($adc0, 50
 
 Devices will do a validation on received expressions as soon as new expressions are attempted to be set via API. Invalid expressions will be rejected.
 
-Besides checking the basic syntactic rules, devices will also check for circular dependencies involving expressions and ports. These could lead to evaluation loops and will therefore be rejected by device. An expression of a port can however depend on the port itself, without creating loops; in this case, the new value will in fact depend on the old value of that port.
+Besides checking the basic syntactic rules, devices will also check for circular dependencies involving expressions and ports. These could lead to evaluation loops and will therefore be rejected by device. An expression of a port may however refer to the port itself; in this case, the new value depends on the old value of that port. Referring to it as `$` never causes a loop. Referring to it by its own id makes each value change trigger a new evaluation, so an expression such as `NOT($my_port)`, set to port `my_port`, keeps changing the port's value. Use `$` when the expression should not react to its own changes.
 
 A device will also reject transform expressions that refer to anything other than `$`, including the port's own id.
 
@@ -135,7 +135,7 @@ Rules for evaluating value expressions are on the other hand a bit more complex.
  * If port owning the expression is disabled, evaluation will be skipped.
  * If any of the directly referenced ports is disabled or does not exist, evaluation will be skipped.
  * If resulted value is invalid, the previous port value will be kept.
- * If expression references its port, that port's value change will not trigger an evaluation more than once in a row.
+ * If expression references its own port with `$`, `$?` or `$!`, that port's value changes don't trigger an evaluation. A reference to the port's own id triggers one, like any other port reference.
  * Expressions containing time-related functions are evaluated each second or millisecond, depending on the function.
  * Expressions containing certain functions may follow specific evaluation timings imposed by those functions.
 
