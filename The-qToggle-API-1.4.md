@@ -12,6 +12,9 @@
       - [Persisting Port State Across Restarts](#persisting-port-state-across-restarts)
       - [Virtual Ports](#virtual-ports)
     - [Attributes](#attributes)
+    - [Lists, Objects and Unions](#lists-objects-and-unions)
+    - [Sensitive Attributes](#sensitive-attributes)
+    - [Patterns](#patterns)
     - [Groups and Order](#groups-and-order)
     - [Reserved Identifiers](#reserved-identifiers)
   - [Standard Device Attributes](#standard-device-attributes)
@@ -171,6 +174,12 @@ The minor version is increased with each new version of this specification. A ne
  * The new [`GET /ports/{id}`](#get-portsid) API function returns a single port.
  * The [`port-remove`](#port-remove) event has a new optional `permanent` parameter, which tells whether the port is removed for good. A device should not trigger `port-remove` events when it shuts down or restarts.
  * Attribute definitions have the new optional `group` and `order` fields, which tell consumers how to group and order attributes. Standard attributes have a documented group and order (see [Groups and Order](#groups-and-order)).
+ * Attributes may have the new types `list`, `object` and `union`, whose definitions nest other definitions (see [Lists, Objects and Unions](#lists-objects-and-unions)). A consumer ignores an attribute whose type it doesn't support.
+ * Attribute definitions have the new optional fields `nullable`, `exclude`, `sensitive`, `items`, `unique`, `properties`, `keys`, `values` and `variants`. Definitions of object properties also have `required` and `default` (see [Attributes](#attributes)).
+ * The [`flags`](#flags) device attribute is a `list` of strings, and the [`choices`](#choices) port attribute is a `list` of objects.
+ * The values of [sensitive](#sensitive-attributes) attributes are never disclosed. Besides the passwords, the [`wifi_key`](#wifi_key) device attribute is now sensitive, so it reads as `"set"` or as an empty string.
+ * The maximum length of an attribute definition's `description` is `1024`, instead of `64`.
+ * The syntax of `pattern` is limited to a common subset of regular expressions (see [Patterns](#patterns)).
  * Session ids, given in the `Session-Id` header, may also contain dashes and may be up to `64` characters long, instead of `32` (see [Headers](#headers)).
  * Port ids may be up to `256` characters long, instead of `64` (see [`id`](#id)).
 
@@ -274,11 +283,11 @@ Special API functions are supported by the device for adding and removing virtua
 
 ### Attributes
 
-Devices and ports expose *attributes* that give information about the device/port or provide means to configure it. Some of the attributes are modifiable. Each attribute has a value of a certain data type and may impose restrictions on accepted values (such as a minimum and/or a maximum, or a limited set of values). Possible data types for attributes are *boolean*, *number* and *string*.
+Devices and ports expose *attributes* that give information about the device/port or provide means to configure it. Some of the attributes are modifiable. Each attribute has a value of a certain data type and may impose restrictions on accepted values (such as a minimum and/or a maximum, or a limited set of values). Possible data types for attributes are *boolean*, *number*, *string*, *list* and *object*. An attribute may also accept values of more than one type (a *union*); see [Lists, Objects and Unions](#lists-objects-and-unions).
 
 Attributes, whether they belong to ports or devices, may be either *standard* or *additional*. Standard attributes are well defined by this document (see [Standard Device Attributes](#standard-device-attributes) and [Standard Port Attributes](#standard-port-attributes)), while additional attributes are implementation-specific and are out of the scope of this document.
 
-While the definitions of standard attributes are implicit (as defined by this document), a definition should be provided for each of the additional attributes. Attributes with no implicit or explicit definition should be ignored by the consumer.
+While the definitions of standard attributes are implicit (as defined by this document), a definition should be provided for each of the additional attributes. Attributes with no implicit or explicit definition should be ignored by the consumer. So should attributes whose definition uses a type the consumer doesn't support.
 
 Devices may override (parts of) the definition of a standard attribute by explicitly supplying a definition for it.
 
@@ -288,25 +297,113 @@ Devices may expose standard [Optional Device Attributes](#optional-device-attrib
 
 The list of attributes exposed by a port or a device is not fixed - it may change during the functioning of the device, meaning that new attributes may appear and existing attributes may be removed. The same applies to their definitions.
 
-An attribute has the following fields:
+An attribute definition has the following fields:
 
  * `name` field of type `string` is the name of the attribute; field name [restrictions](#limits-and-restrictions) apply to this field; in addition to that, attribute names may not contain dots
  * `display_name` is an optional `string` field that can be used by the consumer to show the attribute in a user interface. The maximum length of this field's value is `64`.
- * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `64`.
- * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`.
+ * `description` field of type `string` is a human-readable description of the attribute. The maximum length of this field's value is `1024`.
+ * `type` field of type `string` indicates the data type of the attribute and is one of: `"boolean"`, `"number"`, `"string"`, `"list"`, `"object"`, `"union"`.
  * `modifiable` field of type `boolean` tells whether the attribute can be modified or not.
  * `unit` is an optional `string` unit of measurement for the attribute (e.g. `"seconds"`). The maximum length of this field's value is `16`.
- * `min` and `max` are optional `number` fields used by attributes of type `number` and `string` to represent the range of accepted values, or the minimum and maximum length of the string, respectively.
+ * `nullable` is an optional `boolean` field that, if `true`, tells that `null` is also an accepted value. Other restrictions, such as `choices` or `min`, apply only to values that aren't `null`.
+ * `sensitive` is an optional `boolean` field that, if `true`, tells that the value is never disclosed. See [Sensitive Attributes](#sensitive-attributes).
+ * `min` and `max` are optional `number` fields. For attributes of type `number`, they represent the range of accepted values. For type `string`, they represent the minimum and maximum length of the string. For type `list`, they represent the minimum and maximum number of items. For type `object` with free keys (see `values` below), they represent the minimum and maximum number of entries.
  * `integer` is an optional `boolean` field specific to attributes of type `number` and, if present, tells whether the attribute value must be an integer or it can be any real number.
  * `step` is an optional `number` field specific to attributes of type `number` and, if present, restricts valid values to those equal to `min` plus a multiple of `step`; this field only makes sense when `min` is defined.
  * `choices` is an optional list of dictionaries, valid only for attributes of types `number` or `string` and, if present, restricts the accepted values to a limited set of choices. A choice dictionary has the following fields:
 
-     * `value` is a mandatory field having the same type as the attribute's `type` (`number` or `string`) and represents the choice value.
+     * `value` is a mandatory field having the same type as the definition's `type` (`number` or `string`) and represents the choice value.
      * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
- * `pattern` is an optional `string` field specific to attributes of type `string` and, if present, restricts valid values to those that match the respective regular expression pattern.
+ * `exclude` is an optional list of values, valid only for attributes of types `number` or `string`, that are not accepted (e.g. reserved identifiers). The values have the same type as the definition's `type`.
+ * `pattern` is an optional `string` field specific to attributes of type `string` and, if present, restricts valid values to those that match the respective regular expression pattern. See [Patterns](#patterns).
+ * `items` is a definition, mandatory for attributes of type `list`, that every item of the list must match.
+ * `unique` is an optional `boolean` field specific to attributes of type `list` that, if `true`, tells that no two items of the list may be equal.
+ * `properties` is a dictionary of definitions, used by attributes of type `object` whose keys are fixed. Each key of the dictionary is a key of the object, and its definition describes the value under that key.
+ * `values` is a definition, used by attributes of type `object` whose keys are free, that every value of the object must match.
+ * `keys` is an optional definition of type `string`, used together with `values`, that every key of the object must match.
+ * `variants` is a list of definitions, mandatory for attributes of type `union`. A value is accepted if it matches at least one of them.
+ * `required` is an optional `boolean` field, valid only in the definitions of `properties`, that, if `true`, tells that the key must be present.
+ * `default` is an optional field, valid only in the definitions of `properties`, that gives the value assumed when the key is missing.
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the consumer should expect the device to disconnect and reconnect shortly after updating this attribute.
  * `group` is an optional `string` field that names the group of the attribute, such as `"Network"`, so that consumers can show related attributes together. The maximum length of this field's value is `64`. See [Groups and Order](#groups-and-order).
  * `order` is an optional `number` field that tells where consumers should show the attribute; lower values come first. See [Groups and Order](#groups-and-order).
+
+In attribute definitions, `type`, `description` and `modifiable` are mandatory; all other fields are optional.
+
+The following table tells which fields apply to which type. Fields not listed (`display_name`, `description`, `nullable`, `sensitive`, `group`, `order`) apply to all types.
+
+| Type | Fields |
+|------|--------|
+| `boolean` | |
+| `number` | `unit`, `min`, `max`, `integer`, `step`, `choices`, `exclude` |
+| `string` | `unit`, `min`, `max`, `choices`, `exclude`, `pattern` |
+| `list` | `items`, `unique`, `min`, `max` |
+| `object` | `properties`; or `values`, `keys`, `min`, `max` |
+| `union` | `variants` |
+
+### Lists, Objects and Unions
+
+The definitions found inside `items`, `properties`, `values`, `keys` and `variants` are *nested definitions*. They have the same fields as attribute definitions, except for `name`, `modifiable` and `reconnect`, which only apply to the attribute as a whole. In nested definitions, all fields except `type` are optional. Nested definitions may nest further definitions, with no limit on depth.
+
+An attribute of type `list` has a JSON list as its value. Each item must match the `items` definition. For example, the definition of the [`flags`](#flags) device attribute is:
+
+    {
+        "type": "list",
+        "items": {"type": "string"},
+        "unique": true
+    }
+
+An attribute of type `object` has a JSON dictionary as its value. Its keys are either fixed or free:
+
+ * with fixed keys, the definition has `properties`. Only the keys listed there are accepted, and each value must match the definition of its key. A key whose definition has `required` set to `true` must be present. A missing key takes the value given by `default`, if any.
+ * with free keys, the definition has `values`, which every value must match. Keys follow the field name rules of [Limits And Restrictions](#limits-and-restrictions), but may be up to `256` characters long, so that port ids fit. They must also match `keys`, if present.
+
+A definition has either `properties` or `values`, not both. For example, the definition of the [`choices`](#choices) port attribute is:
+
+    {
+        "type": "list",
+        "items": {
+            "type": "object",
+            "properties": {
+                "value": {"type": "number", "required": true},
+                "display_name": {"type": "string", "max": 64}
+            }
+        }
+    }
+
+An attribute of type `union` accepts values that match any of the definitions in `variants`. Variants may overlap. A value belongs to the first variant that it matches, in the order of the list, which tells consumers what kind of input to show for it. Restrictions such as `min` or `choices` go in the variants. Fields that describe the attribute as a whole, such as `display_name`, `nullable` or `sensitive`, go in the union definition itself. For example, an attribute that accepts a register number or a hexadecimal string could be defined as:
+
+    {
+        "type": "union",
+        "variants": [
+            {"type": "number", "integer": true, "min": 0, "max": 65535},
+            {"type": "string", "pattern": "^0x[0-9a-fA-F]{1,4}$"}
+        ]
+    }
+
+Inside a union, the `value` of a choice has the type of the variant that holds the choice.
+
+### Sensitive Attributes
+
+The value of a sensitive attribute, i.e. one whose definition has `sensitive` set to `true`, is never disclosed. When listing such a value, devices return the string `"set"` if the value is a non-empty string, an empty string if the value is an empty string, and `null` for any other type. This way, consumers can tell whether a sensitive string is set or not. Setting a sensitive attribute works as for any other attribute. Consumers must not send back a sensitive value they have read; they send it only when the user enters a new one.
+
+The same applies to sensitive nested definitions, inside the value of the attribute that holds them.
+
+The standard sensitive attributes are [`admin_password`](#admin_password), [`normal_password`](#normal_password), [`viewonly_password`](#viewonly_password) and [`wifi_key`](#wifi_key).
+
+### Patterns
+
+The `pattern` field of a definition holds a regular expression. To be understood the same way by all devices and consumers, patterns should only use the following syntax:
+
+ * literal characters, and `\` to escape any of `\ . ^ $ | ? * + ( ) [ ] { }`
+ * `.`, which matches any character
+ * character classes, such as `[abc]`, `[a-z0-9_]` and `[^abc]`
+ * the escapes `\d`, `\w` and `\s`
+ * the quantifiers `*`, `+`, `?`, `{n}`, `{n,}` and `{n,m}`
+ * groups, such as `(abc)`, and alternation, such as `abc|def`
+ * the anchors `^` and `$`
+
+A value matches a pattern if the pattern matches some part of it. A pattern that must match the whole value starts with `^` and ends with `$`.
 
 ### Groups and Order
 
@@ -320,6 +417,8 @@ The `order` field tells where an attribute goes. Consumers should place attribut
  * inside a group, attributes go in increasing `order`; attributes with no `order` go after the others
 
 How consumers break ties, and where they show attributes that have no group, is up to them.
+
+The same rules place the keys of an object attribute, using the `group` and `order` fields of the definitions in its `properties`.
 
 Standard attributes have the group and the order given by the tables below. Since their definitions are implicit, devices don't need to supply these fields for them. As with any other part of a standard attribute's definition, a device may override them, for example to move a standard attribute to another group.
 
@@ -451,7 +550,7 @@ This `string` attribute is not modifiable.
 
 This attribute represents the device administrator password, associated to the `admin` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
+This attribute is [sensitive](#sensitive-attributes): when listing it, devices return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
@@ -473,7 +572,7 @@ The following flags are defined:
  
 Aside from these defined flags, the device may expose other flags.
 
-This attribute is a list of `string` and is not modifiable.
+This attribute is a `list` of unique `string` items and is not modifiable.
 
 ### Optional Device Attributes
 
@@ -481,7 +580,7 @@ This attribute is a list of `string` and is not modifiable.
 
 This attribute represents the password associated to the optional `normal` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
+This attribute is [sensitive](#sensitive-attributes): when listing it, devices return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
@@ -489,7 +588,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 This attribute represents the password associated to the optional `viewonly` username. See [Authentication](#authentication) for more details.
 
-This attribute should never be disclosed by the device; when listing this attribute's value, devices should instead return the string `"set"` if the password is not empty or an empty string otherwise.
+This attribute is [sensitive](#sensitive-attributes): when listing it, devices return the string `"set"` if the password is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `32`.
 
@@ -596,6 +695,8 @@ Upon changing this attribute, the device should connect to the new network. The 
 #### `wifi_key`
 
 This attribute could be exposed by Wi-Fi-enabled devices and represents the Wi-Fi network key (password). An empty string value indicates an open Wi-Fi network.
+
+This attribute is [sensitive](#sensitive-attributes): when listing it, devices return the string `"set"` if the key is not empty or an empty string otherwise.
 
 This `string` attribute is modifiable. The maximum length of this attribute's value is `64`.
  
@@ -759,7 +860,7 @@ This `string` attribute is modifiable. The maximum length of this attribute's va
 
 This attribute may be exposed by `number` ports to limit the accepted values. The device should be able to handle at least `32` choices for a port.
 
-This attribute is a list of dictionaries with the following fields:
+This attribute is a `list` of `object` items with the following fields:
 
  * `value` is a mandatory field of type `number` and represents the choice value.
  * `display_name` is an optional field of type `string` that can be used by consumers to display the choice in a user interface.
@@ -1716,7 +1817,7 @@ In addition to the rules defined by the JSON format, the following general limit
  * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
- * the maximum length of a field name is `64` characters
+ * the maximum length of a field name is `64` characters, except for the free keys of `object` attributes (see [Lists, Objects and Unions](#lists-objects-and-unions)), whose maximum length is `256`, as for port ids
  * the maximum length of a string value is `1024` characters, except for expressions, whose maximum length depends on the device
  * the maximum number of values in a list is `256`
  * the maximum number of fields in a record is `256`
@@ -1725,6 +1826,10 @@ In addition to the rules defined by the JSON format, the following general limit
 The following regular expression can be used to validate field names:
 
     ^[_a-zA-Z][a-zA-Z0-9_.-]{0,63}$
+
+Free keys of `object` attributes can be validated with the same expression as port ids:
+
+    ^[_a-zA-Z][a-zA-Z0-9_.-]{0,255}$
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
@@ -1753,6 +1858,13 @@ The following restrictions apply, depending on the context of the value:
  * if the `integer` restriction is defined and `true`, the value must be an integer number
  * if the `step` restriction is defined, the value must be equal to `min` plus a multiple of `step`
  * if the `choices` restriction is defined, the value must be equal to one of the choice values in the `choices` list
+ * if the `exclude` restriction is defined, the value must not be equal to any of the values in the `exclude` list
+ * if the `pattern` restriction is defined, the value must match the pattern (see [Patterns](#patterns))
+ * the value may be `null` only if `nullable` is `true`; a `null` value is accepted without checking any other restriction, since those apply only to values that aren't `null`
+ * if the value data type is *list*, each item must be valid according to the `items` definition; the number of items must respect `min` and `max`; if `unique` is `true`, no two items may be equal
+ * if the value data type is *object* and `properties` is defined, each value must be valid according to the definition of its key, keys that are not defined are not accepted, and keys whose definition has `required` set to `true` must be present
+ * if the value data type is *object* and `values` is defined, each value must be valid according to `values`, each key according to `keys`, if defined, and the number of entries must respect `min` and `max`
+ * if the definition is a *union*, the value must be valid according to at least one of the `variants`
  
 Certain attributes, such as the device `name` or a port `identifier` have specific value restrictions mentioned in their definition. Implementations may choose to apply other specific validations on the values of additional attributes.
 
@@ -2410,7 +2522,8 @@ This API function requires `admin` access level.
                     ...
                 ],
                 "group": string,
-                "order": number
+                "order": number,
+                ...
             },
             ...
         }
@@ -2418,7 +2531,7 @@ This API function requires `admin` access level.
 
 Each field in the response represents an attribute with its associated value. For more details on the meaning of these attributes, see [Standard Device Attributes](#standard-device-attributes).
 
-An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step`, `choices`, `group` and `order` are optional; for their meaning, see [Attributes](#attributes).
+An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
 
 Definitions for [Common Device Attributes](#common-device-attributes) should not be included in the response, since their definitions are imposed by this document.
 
@@ -2880,7 +2993,8 @@ This API function requires at least `viewonly` access level.
                         ...
                     ],
                     "group": string,
-                    "order": number
+                    "order": number,
+                    ...
                 },
                 ...
             }
@@ -2892,7 +3006,7 @@ Each record in the list represents a port. Each field in the record, with the ex
 
 The special field `value` represents the *last read value* of the port. For disabled ports, or if the value is *unavailable*, the field `value` should be `null`.
 
-The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. Fields `unit`, `min`, `max`, `integer`, `step`, `choices`, `group` and `order` are optional; for their meaning, see [Attributes](#attributes).
+The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
 
 Definitions for [Common Port Attributes](#common-port-attributes) should not be included in the response, since their definitions are imposed by this document.
 
