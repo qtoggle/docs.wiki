@@ -356,7 +356,7 @@ An attribute of type `list` has a JSON list as its value. Each item must match t
 An attribute of type `object` has a JSON dictionary as its value. Its keys are either fixed or free:
 
  * with fixed keys, the definition has `properties`. Only the keys listed there are accepted, and each value must match the definition of its key. A key whose definition has `required` set to `true` must be present. A missing key takes the value given by `default`, if any.
- * with free keys, the definition has `values`, which every value must match. Keys follow the field name rules of [Limits And Restrictions](#limits-and-restrictions), but may be up to `256` characters long, so that port ids fit. They must also match `keys`, if present.
+ * with free keys, the definition has `values`, which every value must match. Keys may be any strings of `1` to `256` characters, except for `$ref`, which is reserved for [JSON References](#json-references). They must also match `keys`, if present.
 
 A definition has either `properties` or `values`, not both. For example, the definition of the [`choices`](#choices) port attribute is:
 
@@ -1814,10 +1814,10 @@ Messages transmitted between devices and consumers must be in JSON format, as de
 
 In addition to the rules defined by the JSON format, the following general limits are imposed:
 
- * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore
+ * field names (dictionary keys) must contain only alpha-numeric values, underscores, points and dashes; they must start with a letter or an underscore; the free keys of `object` attributes have their own rule (see [Lists, Objects and Unions](#lists-objects-and-unions))
  * integer numbers are limited to the signed 32 bit representation
  * floating point numbers are limited to the IEEE 754 double-precision representation
- * the maximum length of a field name is `64` characters, except for the free keys of `object` attributes (see [Lists, Objects and Unions](#lists-objects-and-unions)), whose maximum length is `256`, as for port ids
+ * the maximum length of a field name is `64` characters, except for the free keys of `object` attributes, whose maximum length is `256`
  * the maximum length of a string value is `1024` characters, except for expressions, whose maximum length depends on the device
  * the maximum number of values in a list is `256`
  * the maximum number of fields in a record is `256`
@@ -1826,10 +1826,6 @@ In addition to the rules defined by the JSON format, the following general limit
 The following regular expression can be used to validate field names:
 
     ^[_a-zA-Z][a-zA-Z0-9_.-]{0,63}$
-
-Free keys of `object` attributes can be validated with the same expression as port ids:
-
-    ^[_a-zA-Z][a-zA-Z0-9_.-]{0,255}$
 
 These implicitly impose limits on all data sent via API function calls. In case these limits are exceeded in a message received by the device, the implementation may decide to accept the message as it is or reject it with an invalid request response.
 
