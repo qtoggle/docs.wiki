@@ -323,7 +323,7 @@ An attribute definition has the following fields:
  * `keys` is an optional definition of type `string`, used together with `values`, that every key of the object must match.
  * `variants` is a list of definitions, mandatory for attributes of type `union`. A value is accepted if it matches at least one of them.
  * `required` is an optional `boolean` field, valid only in the definitions of `properties`, that, if `true`, tells that the key must be present.
- * `default` is an optional field, valid only in the definitions of `properties`, that gives the value assumed when the key is missing.
+ * `default` is an optional field, valid only in the definitions of `properties`, that gives the value assumed when the key is missing. The device applies it; consumers should leave the key out instead of sending the default.
  * `reconnect` is an optional `boolean` field, valid only for modifiable attributes, indicating that the consumer should expect the device to disconnect and reconnect shortly after updating this attribute.
  * `group` is an optional `string` field that names the group of the attribute, such as `"Network"`, so that consumers can show related attributes together. The maximum length of this field's value is `64`. See [Groups and Order](#groups-and-order).
  * `order` is an optional `number` field that tells where consumers should show the attribute; lower values come first. See [Groups and Order](#groups-and-order).
