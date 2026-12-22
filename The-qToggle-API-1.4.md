@@ -182,6 +182,7 @@ The minor version is increased with each new version of this specification. A ne
  * The syntax of `pattern` is limited to a common subset of regular expressions (see [Patterns](#patterns)).
  * Session ids, given in the `Session-Id` header, may also contain dashes and may be up to `64` characters long, instead of `32` (see [Headers](#headers)).
  * Port ids may be up to `256` characters long, instead of `64` (see [`id`](#id)).
+ * `provisioning`, `last_value`, `last_read_value` and `last_written_value` are now [reserved identifiers](#reserved-identifiers).
 
 
 ## Definitions & Terminology
@@ -506,6 +507,10 @@ The following identifiers are reserved and must not be used as attribute names, 
  * `"value"`
  * `"pending_value"`
  * `"webhooks"`
+ * `"provisioning"`
+ * `"last_value"`
+ * `"last_read_value"`
+ * `"last_written_value"`
 
 
 ## Standard Device Attributes
