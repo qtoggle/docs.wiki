@@ -179,6 +179,7 @@ The minor version is increased with each new version of this specification. A ne
  * The [`flags`](#flags) device attribute is a `list` of strings, and the [`choices`](#choices) port attribute is a `list` of objects.
  * The values of [sensitive](#sensitive-attributes) attributes are never disclosed. Besides the passwords, the [`wifi_key`](#wifi_key) device attribute is now sensitive, so it reads as `"set"` or as an empty string.
  * The maximum length of an attribute definition's `description` is `1024`, instead of `64`.
+ * A definition that overrides the one of a standard attribute must have all the mandatory fields (see [Attributes](#attributes)).
  * The syntax of `pattern` is limited to a common subset of regular expressions (see [Patterns](#patterns)).
  * Session ids, given in the `Session-Id` header, may also contain dashes and may be up to `64` characters long, instead of `32` (see [Headers](#headers)).
  * Port ids may be up to `256` characters long, instead of `64` (see [`id`](#id)).
@@ -290,7 +291,7 @@ Attributes, whether they belong to ports or devices, may be either *standard* or
 
 While the definitions of standard attributes are implicit (as defined by this document), a definition should be provided for each of the additional attributes. Attributes with no implicit or explicit definition should be ignored by the consumer. So should attributes whose definition uses a type the consumer doesn't support.
 
-Devices may override (parts of) the definition of a standard attribute by explicitly supplying a definition for it.
+Devices may override the definition of a standard attribute by explicitly supplying a definition for it. Such a definition must have all the mandatory fields, including those that don't change. The optional fields that it leaves out keep the values given by this document.
 
 Each device must expose a set of standard [Common Device Attributes](#common-device-attributes), just as all ports must expose a set of standard [Common Port Attributes](#common-port-attributes).
 
@@ -2534,7 +2535,7 @@ This API function requires `admin` access level.
 
 Each field in the response represents an attribute with its associated value. For more details on the meaning of these attributes, see [Standard Device Attributes](#standard-device-attributes).
 
-An exception is the `definitions` field which represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
+An exception is the `definitions` field which represents the definitions of all additional attributes, and of the standard attributes whose definition is overridden. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
 
 Definitions for [Common Device Attributes](#common-device-attributes) should not be included in the response, since their definitions are imposed by this document.
 
@@ -3009,7 +3010,7 @@ Each record in the list represents a port. Each field in the record, with the ex
 
 The special field `value` represents the *last read value* of the port. For disabled ports, or if the value is *unavailable*, the field `value` should be `null`.
 
-The special field `definitions` represents the definitions of all additional attributes. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
+The special field `definitions` represents the definitions of all additional attributes, and of the standard attributes whose definition is overridden. Inside the `definitions` dictionary, the record associated to each key represents an attribute with the name indicated by the key. For the fields of a definition and which of them are optional, see [Attributes](#attributes).
 
 Definitions for [Common Port Attributes](#common-port-attributes) should not be included in the response, since their definitions are imposed by this document.
 
