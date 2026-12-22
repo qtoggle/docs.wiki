@@ -616,6 +616,8 @@ The local time zone is expressed as an IANA *tzdata* string in the following for
 
 The client should consider a list of choices for this attribute that is up to date with timezones published by IANA: https://www.iana.org/time-zones.
 
+The special name `UTC` is also valid. Since lists of time zones differ between clients, devices should accept any name in the IANA database, including older names such as `Europe/Kiev`. Consumers should also show the device's current time zone when it isn't in their list.
+
 This `string` attribute is modifiable.
 
 #### `ip_address`
