@@ -470,17 +470,17 @@ Additional attributes may use any group, including the groups of standard attrib
 | Group | Attribute | Order |
 |---|---|---|
 | General | `id` | 100 |
-|  | `enabled` | 110 |
-|  | `online` | 120 |
-|  | `last_read` | 130 |
-|  | `expires` | 140 |
-| Details | `type` | 200 |
-|  | `display_name` | 210 |
-|  | `unit` | 220 |
-|  | `tag` | 230 |
-|  | `writable` | 240 |
-|  | `virtual` | 250 |
-|  | `internal` | 260 |
+|  | `display_name` | 110 |
+|  | `enabled` | 120 |
+|  | `online` | 130 |
+|  | `type` | 140 |
+|  | `unit` | 150 |
+|  | `tag` | 160 |
+|  | `writable` | 170 |
+|  | `last_read` | 180 |
+|  | `expires` | 190 |
+|  | `virtual` | 200 |
+|  | `internal` | 210 |
 | Limits | `min` | 300 |
 |  | `max` | 310 |
 |  | `integer` | 320 |
